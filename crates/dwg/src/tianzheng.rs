@@ -127,8 +127,10 @@ mod native {
                 .collect()
         }
 
-        /// 墙几何线段（`(x1,y1,z1,x2,y2,z2)`，建筑坐标 mm）：跳过第一个公共常量
-        /// （如 `9100000100000080`，每墙相同），剩余按 Y1、X1、Y2、X2 配对成线段。
+        /// 墙几何线段（`(x1,y1,z1,x2,y2,z2)`，建筑坐标 mm）：大数是「坐标 mm × 2^36」的
+        /// 定点编码。多数墙带一个公共常量（如 `9100000100000080`，每墙相同，在坐标前），
+        /// 少数墙无此常量——用「大数个数 % 4」区分：余 1 表示有常量（跳过首个），余 0 无
+        /// 常量。剩余每 4 个（Y1、X1、Y2、X2）配成一条线段。
         ///
         /// 与 `extract_wall_segments`（报存格式，从 proxy graphics）互补：真正格式的墙
         /// 几何在 text 流大数里（本方法），报存格式在 proxy graphics 里。
@@ -137,9 +139,9 @@ mod native {
             if coords.is_empty() {
                 return Vec::new();
             }
+            let start = if coords.len() % 4 == 1 { 1 } else { 0 };
             let mut segs = Vec::new();
-            // 跳过第一个（公共常量），剩余每 4 个（Y1,X1,Y2,X2）配成一条线段
-            for chunk in coords[1..].chunks(4) {
+            for chunk in coords[start..].chunks(4) {
                 if chunk.len() == 4 {
                     let (y1, x1, y2, x2) = (chunk[0], chunk[1], chunk[2], chunk[3]);
                     segs.push((x1, y1, 0.0, x2, y2, 0.0));
