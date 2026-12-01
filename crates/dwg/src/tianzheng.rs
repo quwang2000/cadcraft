@@ -45,9 +45,15 @@ pub fn decrypt(ciphertext: &str) -> Result<String, String> {
     Ok(out)
 }
 
-/// 是否为天正实体的 DXF 类名（proxy 的 `dxf_subclass`）。
+/// 是否为天正实体的类名（DXF 类名 `TCH_*` 或 proxy 的 `dxf_subclass`）。
+///
+/// 天正自定义实体有两种类名形式：
+/// - DXF 类名：`TCH_WALL`、`TCH_TEXT`、`TCH_KERNAL`
+/// - proxy 序列化类名：`cn:TDbMText`、`cn:TDbSymbComposing`（`cn:` = class-name 前缀，
+///   这类实体 acadrust 解析成 `Extended(Proxy)`，`dxf_subclass` 是 `cn:TDb*` 而非 `TCH_*`）
 pub fn is_tianzheng_class(dxf_class: &str) -> bool {
     dxf_class.starts_with("TCH_") || dxf_class.starts_with("_TCH_") || dxf_class == "TCH_KERNAL"
+        || dxf_class.starts_with("cn:TDb")
 }
 
 /// 从一个天正 DWG 提取的实体（native 构建，经 acadrust 读取）。
@@ -1184,6 +1190,8 @@ mod tests {
         assert!(is_tianzheng_class("TCH_WALL"));
         assert!(is_tianzheng_class("TCH_PIPE"));
         assert!(is_tianzheng_class("TCH_KERNAL"));
+        assert!(is_tianzheng_class("cn:TDbMText"));
+        assert!(is_tianzheng_class("cn:TDbSymbComposing"));
         assert!(!is_tianzheng_class("LINE"));
         assert!(!is_tianzheng_class("ACAD_PROXY_ENTITY"));
     }
