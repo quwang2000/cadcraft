@@ -367,6 +367,45 @@ pub fn move_tianzheng_wall(d: &mut Drawing, handle: cadcraft_doc::Handle, dx: f6
     set_tianzheng_segments(d, handle, segs)
 }
 
+/// 平移**真正天正格式（V9）**墙的坐标（改 text 流加密字段里的「大数」坐标，写回 raw_data）。
+///
+/// 与 [`move_tianzheng_wall`]（报存格式，改 proxy graphics 的 segments）互补：真正格式的几何
+/// 坐标在 raw_data 的 text 流加密字段里（`mm × 2^36` 大数，Base-26 偏移 0xD0）。本函数用
+/// [`cadcraft_dwg::tianzheng::translate_coord_strings`] 把所有坐标字段平移 `(dx, dy)`，再写回
+/// text 流、同步 proxy tags（保存 DWG 用）。返回是否成功（实体非天正、无 raw_data、或无坐标
+/// 字段时返回 false）。
+pub fn move_tianzheng_wall_v9(d: &mut Drawing, handle: cadcraft_doc::Handle, dx: f64, dy: f64) -> bool {
+    use cadcraft_doc::EntityKind;
+    let t = match d.model.get(handle).map(|e| &e.kind) {
+        Some(EntityKind::Tianzheng(t)) => t.clone(),
+        _ => return false,
+    };
+    let raw = match &t.raw_data {
+        Some(r) => r.clone(),
+        None => return false,
+    };
+    let text = match cadcraft_dwg::tianzheng::extract_text_stream(&raw, t.handle_bits) {
+        Some(t) => t,
+        None => return false,
+    };
+    let strings = cadcraft_dwg::tianzheng::parse_text_strings(&text);
+    let Some(new_strings) = cadcraft_dwg::tianzheng::translate_coord_strings(&strings, dx, dy) else {
+        return false;
+    };
+    let (new_text, new_text_bits) = cadcraft_dwg::tianzheng::encode_text_strings_with_bits(&new_strings);
+    let new_raw = match cadcraft_dwg::tianzheng::replace_text_stream(&raw, t.handle_bits, &new_text) {
+        Some(r) => r,
+        None => return false,
+    };
+    d.model.modify(handle, |entity| {
+        if let EntityKind::Tianzheng(t) = &mut entity.kind {
+            t.raw_data = Some(new_raw);
+            sync_tianzheng_text(&mut t.tags, new_text_bits, &new_text);
+        }
+    });
+    true
+}
+
 /// 改天正墙厚（仅支持**直墙** = 2 段平行双线；拐角/开洞墙返回 false，用 [`set_tianzheng_segment`] 自算）。
 ///
 /// 直墙由两条平行线段（内线 + 外线）表示，间距 = 墙厚。改墙厚时**墙中线不动**，两条线各沿
@@ -426,7 +465,12 @@ pub fn set_tianzheng_geometry(d: &mut Drawing, handle: cadcraft_doc::Handle, op:
             let dx = f(&op["dx"]).unwrap_or(0.0);
             let dy = f(&op["dy"]).unwrap_or(0.0);
             let dz = f(&op["dz"]).unwrap_or(0.0);
-            move_tianzheng_wall(d, handle, dx, dy, dz)
+            // 先试真正格式（V9，坐标在 text 流加密字段）；失败再退回报存格式（proxy graphics segments）
+            if move_tianzheng_wall_v9(d, handle, dx, dy) {
+                true
+            } else {
+                move_tianzheng_wall(d, handle, dx, dy, dz)
+            }
         }
         Some("moveSegment") => {
             let Some(index) = op.get("index").and_then(|v| v.as_u64()) else { return false };

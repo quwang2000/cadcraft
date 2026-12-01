@@ -867,6 +867,23 @@ mod native {
         Some(decrypt_field_v9(&units))
     }
 
+    /// 加密真正天正格式（V9）的字段：明文字节 → Base-26 偏移 `0xD0` 的 UTF-16 code units，
+    /// **无 XOR**（[`decrypt_field_v9`] 的反向）。每个字节 → 两个 `0xD0..0xE9` code unit。
+    pub fn encrypt_field_v9(plain: &[u8]) -> Vec<u16> {
+        const OFFSET: u16 = 0xD0;
+        let mut out = Vec::with_capacity(plain.len() * 2);
+        for &b in plain {
+            out.push(OFFSET + (b / 26) as u16);
+            out.push(OFFSET + (b % 26) as u16);
+        }
+        out
+    }
+
+    /// 便捷入口：明文 ASCII 字符串 → V9 密文字符串（[`decrypt_v9_str`] 的反向）。
+    pub fn encrypt_v9_str(plain: &str) -> String {
+        String::from_utf16(&encrypt_field_v9(plain.as_bytes())).expect("V9 密文是合法 UTF-16")
+    }
+
     /// 坐标大数 → 建筑坐标 mm（÷ 2^36）。
     ///
     /// 真正天正格式里，起终点坐标在 setter/构造时乘以 `2^36`（68719476736）存成定点
@@ -879,6 +896,71 @@ mod native {
             return None;
         }
         Some(v / 68_719_476_736.0) // 2^36
+    }
+
+    /// 建筑坐标 mm → 坐标大数字符串（[`decode_coord_mm`] 的逆操作）。
+    ///
+    /// 编码链与解密逆序：`mm × 2^36` → [`format_double_v9`]。这样 AI 改完坐标（如平移墙）
+    /// 后能把新 mm 精确写回加密字段，与天正读回时 `÷ 2^36` 对齐。
+    pub fn encode_coord_mm(mm: f64) -> String {
+        format_double_v9(mm * 68_719_476_736.0) // 2^36
+    }
+
+    /// 天正 V9 double 加密字段的统一字符串格式：`sprintf("%.16f")` → 去尾零 → 整数部分
+    /// 左补零到 16 位。
+    ///
+    /// 实测三种形态都由此格式产生：坐标大数 `"9625357999999999.97337"`（16 位整数天然）、
+    /// 小属性 `"0000000000000000.00125"`（整数补零）、中值
+    /// `"0005260414946092.18319416293988"`（13 位整数补到 16 + 14 位去尾零小数）。
+    /// 与 [`decode_coord_mm`] 对应：decode 用 `parse` 直接读回 double，故本格式只是匹配
+    /// 天正原样，保证写回后 `parse` 得同一 double。
+    pub fn format_double_v9(x: f64) -> String {
+        // %.16f（Rust 与 C 的 %.16f 都做 round-half-to-even）
+        let s = format!("{x:.16}");
+        // 去尾零（整数则连小数点一起去掉）
+        let s = s.trim_end_matches('0').trim_end_matches('.');
+        // 整数部分左补零到 16 位（坐标大数天然 16 位，无需补；小属性补零）
+        match s.split_once('.') {
+            Some((int, frac)) => format!("{int:0>16}.{frac}"),
+            None => format!("{s:0>16}"),
+        }
+    }
+
+    /// 平移 text 流里所有坐标字段（Y 加 `dy_mm`、X 加 `dx_mm`），返回新的字符串列表。
+    ///
+    /// 坐标字段是 tail/fixed 里解密后 [`decode_coord_mm`] 命中的「大数」（>1e14）。坐标按
+    /// `TDWriteItem`(AcGePoint3d) 重排后的顺序 **Y1,X1,Y2,X2** 出现（每 4 个一组），开头可能
+    /// 有一个非坐标常量（如 `9100000100000080`）——用「坐标个数 % 4 == 1」判断（同
+    /// [`TianzhengFields::wall_segments_mm`]）。命中的坐标字段用 [`encrypt_v9_str`] 写回密文。
+    /// 无坐标字段时返回 `None`。
+    pub fn translate_coord_strings(strings: &[String], dx_mm: f64, dy_mm: f64) -> Option<Vec<String>> {
+        // (索引, mm 值) —— 按 text 流出现顺序
+        let mut coords: Vec<(usize, f64)> = Vec::new();
+        for (i, s) in strings.iter().enumerate() {
+            if let Some(plain) = decrypt_v9_str(s) {
+                let ascii = String::from_utf8_lossy(&plain).into_owned();
+                if let Some(mm) = decode_coord_mm(&ascii) {
+                    coords.push((i, mm));
+                }
+            }
+        }
+        if coords.is_empty() {
+            return None;
+        }
+        let start = if coords.len() % 4 == 1 { 1 } else { 0 };
+        let mut new_strings = strings.to_vec();
+        let mut k = start;
+        while k + 3 < coords.len() {
+            // (Y1, X1, Y2, X2)：Y 平移 dy，X 平移 dx
+            let ys = [coords[k].1 + dy_mm, coords[k + 2].1 + dy_mm];
+            let xs = [coords[k + 1].1 + dx_mm, coords[k + 3].1 + dx_mm];
+            new_strings[coords[k].0] = encrypt_v9_str(&encode_coord_mm(ys[0]));
+            new_strings[coords[k + 1].0] = encrypt_v9_str(&encode_coord_mm(xs[0]));
+            new_strings[coords[k + 2].0] = encrypt_v9_str(&encode_coord_mm(ys[1]));
+            new_strings[coords[k + 3].0] = encrypt_v9_str(&encode_coord_mm(xs[1]));
+            k += 4;
+        }
+        Some(new_strings)
     }
 
     /// 解析真正天正格式（V9）的 text 流，返回结构化字段（[`TianzhengFields`]）。
@@ -1066,7 +1148,7 @@ mod native {
 }
 
 #[cfg(not(no_dwg_bridge))]
-pub use native::{decode_coord_mm, decrypt_field, decrypt_field_auto, decrypt_field_v9, decrypt_v9_str, dump_main_stream, dump_raw_payload, dump_records, dump_type38_detail, dump_version, encode_field, encode_text_strings, encode_text_strings_with_bits, encode_wall_segments, extract_arrow_tips, extract_circles, extract_polys, extract_text_entities, extract_text_stream, extract_wall_segments, parse_text_strings, parse_tianzheng_fields, parse_tianzheng_fields_v9, read_tianzheng, replace_text_stream, update_tianzheng_field_strings, TianzhengEntity, TianzhengFields, TianzhengText};
+pub use native::{decode_coord_mm, decrypt_field, decrypt_field_auto, decrypt_field_v9, decrypt_v9_str, dump_main_stream, dump_raw_payload, dump_records, dump_type38_detail, dump_version, encode_coord_mm, encode_field, encode_text_strings, encode_text_strings_with_bits, encode_wall_segments, encrypt_field_v9, encrypt_v9_str, extract_arrow_tips, extract_circles, extract_polys, extract_text_entities, extract_text_stream, extract_wall_segments, format_double_v9, parse_text_strings, parse_tianzheng_fields, parse_tianzheng_fields_v9, read_tianzheng, replace_text_stream, translate_coord_strings, update_tianzheng_field_strings, TianzhengEntity, TianzhengFields, TianzhengText};
 
 #[cfg(test)]
 mod tests {
@@ -1152,6 +1234,77 @@ mod tests {
         // 非坐标（整数/小 double）返回 None
         assert_eq!(decode_coord_mm("8663"), None);
         assert_eq!(decode_coord_mm("0000000000000000.00817"), None);
+    }
+
+    /// 坐标编码器：mm × 2^36 → 大数字符串，与 decode_coord_mm 互为逆。
+    #[cfg(not(no_dwg_bridge))]
+    #[test]
+    fn encodes_coord_mm_round_trip() {
+        // 实测坐标 "9625357999999999.97337" 解出的 mm（非 140067.393659，那是记忆近似值）
+        let mm = decode_coord_mm("9625357999999999.97337").unwrap();
+        // 逆回去：encode(mm) 再 decode 应回到同一 mm（字符串无需逐字节一致，parse 得同一 double）
+        let enc = encode_coord_mm(mm);
+        let mm2 = decode_coord_mm(&enc).unwrap();
+        assert!((mm2 - mm).abs() < 0.001, "mm={mm} enc={enc} mm2={mm2}");
+        // 平移 1000mm 后仍 round-trip
+        let mm3 = decode_coord_mm(&encode_coord_mm(mm + 1000.0)).unwrap();
+        assert!((mm3 - (mm + 1000.0)).abs() < 0.001, "mm3={mm3}");
+    }
+
+    /// 统一 double 格式：%.16f → 去尾零 → 整数左补零 16 位。
+    #[cfg(not(no_dwg_bridge))]
+    #[test]
+    fn formats_double_v9() {
+        // 小属性：0.00125 → 16 个前导零 + .00125
+        assert_eq!(format_double_v9(0.00125), "0000000000000000.00125");
+        // 小属性：0.609 → 16 个前导零 + .609（去尾零后 3 位小数）
+        assert_eq!(format_double_v9(0.609), "0000000000000000.609");
+        // 中值：13 位整数补零到 16，小数去尾零
+        let s = format_double_v9(5260414946092.18319416293988);
+        assert!(s.starts_with("0005260414946092."), "s = {s}");
+        // 大数（坐标量级）：16 位整数天然，无需补零；去尾零后无小数
+        let s = format_double_v9(9625358000000000.0);
+        assert_eq!(s, "9625358000000000");
+        // 整数：去小数点后补零到 16 位
+        assert_eq!(format_double_v9(507.0), "0000000000000507");
+    }
+
+    /// V9 加密是解密的逆（无 XOR，Base-26 偏移 0xD0）。
+    #[test]
+    fn encrypt_v9_round_trip() {
+        // 明文 "8663" → 密文 code units（对应解密测试的 ÒÔÒÒÒÒÑé）
+        let units = encrypt_field_v9(b"8663");
+        assert_eq!(decrypt_field_v9(&units), b"8663");
+        assert_eq!(units, [0xD2, 0xD4, 0xD2, 0xD2, 0xD2, 0xD2, 0xD1, 0xE9]);
+        // 便捷入口往返
+        assert_eq!(decrypt_v9_str(&encrypt_v9_str("8663")).as_deref(), Some(&b"8663"[..]));
+    }
+
+    /// 平移坐标字段：Y1,X1,Y2,X2 各平移 (dx,dy)，常量跳过。
+    #[cfg(not(no_dwg_bridge))]
+    #[test]
+    fn translates_coord_strings() {
+        let coord = |mm: f64| encrypt_v9_str(&encode_coord_mm(mm));
+        // 布局：常量 + Y1 + X1 + Y2 + X2（共 5 个，%4==1 → 跳首个常量）
+        let strings = vec![
+            "{89F08ED8-8E31-4027-8575-1E50621C7787}".to_string(),
+            encrypt_v9_str("9100000100000080.0982"), // 常量（非坐标，但也是大数）
+            coord(115912.553), // Y1
+            coord(140067.394), // X1
+            coord(79150.224),  // Y2
+            coord(140067.394), // X2
+        ];
+        let out = translate_coord_strings(&strings, 1000.0, 2000.0).unwrap();
+        // 常量不变
+        assert_eq!(out[1], strings[1]);
+        // Y 平移 2000、X 平移 1000
+        let read = |i: usize| decode_coord_mm(&String::from_utf8_lossy(&decrypt_v9_str(&out[i]).unwrap())).unwrap();
+        assert!((read(2) - (115912.553 + 2000.0)).abs() < 0.001, "Y1");
+        assert!((read(3) - (140067.394 + 1000.0)).abs() < 0.001, "X1");
+        assert!((read(4) - (79150.224 + 2000.0)).abs() < 0.001, "Y2");
+        assert!((read(5) - (140067.394 + 1000.0)).abs() < 0.001, "X2");
+        // 无坐标字段 → None
+        assert_eq!(translate_coord_strings(&["hello".to_string(), "world".to_string()], 1.0, 1.0), None);
     }
 
     /// parse_text_strings 与 encode_text_strings 互为逆操作。
