@@ -44,6 +44,48 @@ fn add_and_extents() {
 }
 
 #[test]
+fn title_frames_and_building_frame() {
+    let mut d = Drawing::new_imperial();
+    // 图框块：100x100 框（用一条对角线表示范围 (0,0)-(100,100)）
+    let mut frame_blk = Block::new("图框块");
+    frame_blk.entities.push(Entity::new(Handle(1), line((0.0, 0.0), (100.0, 100.0))));
+    d.blocks.insert("图框块".into(), std::sync::Arc::new(frame_blk));
+    let ins = |layer: &str, x: f64, y: f64| {
+        (
+            Common { layer: layer.into(), ..Default::default() },
+            EntityKind::Insert(Insert {
+                block: "图框块".into(),
+                insert: Vec3::new(x, y, 0.0),
+                scale: Vec3::new(1.0, 1.0, 1.0),
+                rotation: 0.0,
+                attribs: vec![],
+                cols: 1,
+                rows: 1,
+                col_spacing: 0.0,
+                row_spacing: 0.0,
+                clip: None,
+            }),
+        )
+    };
+    // 两个横向排开的图框（建筑在第一个内）
+    let (c, k) = ins("图框", 0.0, 0.0);
+    d.add(&Space::Model, c, k).unwrap();
+    let (c, k) = ins("图框", 1000.0, 0.0);
+    d.add(&Space::Model, c, k).unwrap();
+    // 建筑几何（第一个图框内）
+    d.add(&Space::Model, Common::default(), line((30.0, 30.0), (40.0, 40.0))).unwrap();
+
+    let frames = title_frames(&d, &Space::Model);
+    assert_eq!(frames.len(), 2, "两个图框");
+    // 建筑在第一个图框内
+    let (_, b) = building_frame(&d, &Space::Model).unwrap();
+    assert!(b.contains(Vec2::new(35.0, 35.0)), "建筑在所选图框内，bounds = {b:?}");
+    // frame_containing 直接选包含建筑范围的图框
+    let region = Bounds2::from_points([Vec2::new(30.0, 30.0), Vec2::new(40.0, 40.0)]);
+    assert_eq!(frame_containing(&frames, &region), Some(0));
+}
+
+#[test]
 fn frozen_layers_are_left_out_of_extents_and_layers_turned_off_are_not() {
     let mut d = Drawing::new_imperial();
     let c = Common { layer: "Hidden".into(), ..Default::default() };

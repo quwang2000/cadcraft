@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use cadcraft_geom::{Arc, Bounds2, EPS, Polyline, Vec2, bulge_to_arc};
 
-use crate::{Drawing, Entity, EntityKind, LwPolyline, Prim};
+use crate::{Drawing, Entity, EntityKind, Handle, LwPolyline, Prim, Space};
 
 /// Nested block references deeper than this are ignored (cyclic or hostile files).
 pub const MAX_BLOCK_DEPTH: usize = 16;
@@ -357,6 +357,74 @@ pub fn entity_bounds_cached<'a>(d: &'a Drawing, e: &Entity, depth: usize, cache:
 /// [`extent_bounds`] reusing the block bounds `cache` holds from earlier calls on drawing `d`.
 pub fn extent_bounds_cached<'a>(d: &'a Drawing, e: &Entity, cache: &mut BlockBoundsCache<'a>) -> Bounds2 {
     bounds_of(d, e, 0, true, &mut cache.extents)
+}
+
+/// 判断一个实体是否为「图框」：图框是「图框」图层上的 Block Reference（`INSERT`）。
+///
+/// 建筑图纸的图框通常横向排开多个（如 6 A0 + 2 A1），识别它以便「自动选含建筑物的
+/// 图框渲染」。图层名匹配 `包含 "图框"`（兼容「图框」「图框-0」等命名）。
+fn is_title_frame(e: &Entity) -> bool {
+    matches!(e.kind, EntityKind::Insert(_)) && e.common.layer.contains("图框")
+}
+
+/// 识别空间里所有图框（「图框」图层上的 Block Reference），返回 `(句柄, 范围)`。
+///
+/// 范围用 [`entity_bounds`]（含嵌套块内容）。用于「识别图框范围」。
+pub fn title_frames(d: &Drawing, space: &Space) -> Vec<(Handle, Bounds2)> {
+    let Some(store) = d.space(space) else {
+        return Vec::new();
+    };
+    store
+        .iter()
+        .filter(|e| is_title_frame(e))
+        .map(|e| (e.handle, entity_bounds(d, e, 0)))
+        .collect()
+}
+
+/// 从图框中选出包含 `region`（如建筑几何范围）的那个，返回其下标。
+///
+/// 首选完全包含 `region` 的图框；否则退化为选与 `region` 相交且包围盒面积最大的图框。
+/// 无候选时返回 `None`。
+pub fn frame_containing(frames: &[(Handle, Bounds2)], region: &Bounds2) -> Option<usize> {
+    if let Some(i) = frames.iter().position(|(_, b)| b.contains_box(region)) {
+        return Some(i);
+    }
+    frames
+        .iter()
+        .enumerate()
+        .filter(|(_, (_, b))| b.intersects(region))
+        .max_by(|(_, (_, a)), (_, (_, b))| {
+            let fa = (a.max.x - a.min.x) * (a.max.y - a.min.y);
+            let fb = (b.max.x - b.min.x) * (b.max.y - b.min.y);
+            fa.partial_cmp(&fb).unwrap_or(std::cmp::Ordering::Equal)
+        })
+        .map(|(i, _)| i)
+}
+
+/// 自动选「含建筑的图框」：非图框实体（其包围盒中心）落在其中数量最多的图框。
+///
+/// 建筑图按图框横向排开（如 6 A0 + 2 A1），每个图框是一张独立图纸；「含建筑」的图框
+/// 通常是非图框实体最密集的那个。多图框且各框内容量相近时此启发式可能选错——那时应改用
+/// [`title_frames`] 列出各框范围、再按需 [`frame_containing`] 或 `--window` 精确选。
+/// 返回 `(句柄, 范围)`；无图框或无实体时返回 `None`。
+pub fn building_frame(d: &Drawing, space: &Space) -> Option<(Handle, Bounds2)> {
+    let frames = title_frames(d, space);
+    if frames.is_empty() {
+        return None;
+    }
+    let store = d.space(space)?;
+    let mut best: Option<(usize, usize)> = None;
+    for (i, (_, fb)) in frames.iter().enumerate() {
+        let n = store
+            .iter()
+            .filter(|e| !is_title_frame(e))
+            .filter(|e| fb.contains(entity_bounds(d, e, 0).center()))
+            .count();
+        if best.is_none_or(|(_, bn)| n > bn) {
+            best = Some((i, n));
+        }
+    }
+    best.and_then(|(i, n)| (n > 0).then_some(frames[i]))
 }
 
 fn bounds_of<'a>(d: &'a Drawing, e: &Entity, depth: usize, off_counts: bool, blocks: &mut HashMap<(&'a str, usize), Bounds2>) -> Bounds2 {
