@@ -137,7 +137,7 @@ pub(super) fn grip_z(kind: &EntityKind, index: usize) -> Option<f64> {
         EntityKind::Image(i) => (index == 0).then_some(i.insert.z),
         EntityKind::Table(t) => (index < kind.grips().len()).then_some(t.insert.z),
         EntityKind::Tolerance(t) => (index == 0).then_some(t.insert.z),
-        EntityKind::Spline(_) | EntityKind::Region(_) | EntityKind::Wipeout(_) | EntityKind::Unknown(_) => None,
+        EntityKind::Spline(_) | EntityKind::Region(_) | EntityKind::Wipeout(_) | EntityKind::Unknown(_) | EntityKind::Tianzheng(_) => None,
     };
     z.filter(|v| v.is_finite())
 }

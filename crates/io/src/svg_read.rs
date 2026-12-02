@@ -438,7 +438,8 @@ fn finite(kind: &EntityKind) -> bool {
         | EntityKind::Wipeout(_)
         | EntityKind::Table(_)
         | EntityKind::Tolerance(_)
-        | EntityKind::Unknown(_) => true,
+        | EntityKind::Unknown(_)
+        | EntityKind::Tianzheng(_) => true,
     }
 }
 

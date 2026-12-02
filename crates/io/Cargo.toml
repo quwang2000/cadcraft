@@ -12,6 +12,7 @@ workspace = true
 cadcraft-geom = { workspace = true }
 cadcraft-color = { workspace = true }
 cadcraft-doc = { workspace = true }
+cadcraft-dwg = { workspace = true }
 craft-dxf = { workspace = true }
 craft-dwg = { workspace = true }
 craft-svg = { workspace = true }

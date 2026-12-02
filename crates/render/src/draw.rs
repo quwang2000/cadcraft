@@ -313,6 +313,8 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                         style: "Standard".into(),
                         halign,
                         valign,
+                        backwards: false,
+                        upside_down: false,
                     };
                     let (sh, _) = place_text_entity(ctx.d, &text, &tx.text);
                     b.shaped(ctx, rgb, lw, &sh);

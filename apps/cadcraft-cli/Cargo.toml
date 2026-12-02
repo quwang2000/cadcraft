@@ -35,4 +35,4 @@ clap_mangen = { workspace = true }
 # 天正实体对比诊断（examples/cmp_tz.rs，临时工具）
 cadcraft-dwg = { workspace = true }
 cadcraft-doc = { workspace = true }
-acadrust = "0.6.8"
+acadrust = "=0.6.6"

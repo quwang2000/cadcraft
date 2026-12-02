@@ -2258,7 +2258,7 @@ fn plan_unknown(
                     }
                 }
                 EntityKind::Tianzheng(t) => {
-                    let u = Unknown { dxf_type: t.dxf_type.clone(), tags: t.tags.clone() };
+                    let u = Unknown { dxf_type: t.dxf_type.clone(), tags: t.tags.clone(), graphics: Vec::new() };
                     let tt = unknown_entity(&u, e, &owner, paper);
                     if !tt.is_empty() {
                         pending.push((sec.to_string(), tt));
