@@ -534,6 +534,13 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
             .into_iter()
             .map(|t| cadcraft_doc::TianzhengText { x: t.x, y: t.y, text: t.text, height: t.height, width_factor: t.width_factor, rotation: t.rotation })
             .collect();
+        // 真正格式（graphic_data 无 type 38）：文字在 text 流（内容 named_fields + 坐标 fixed），补提取。
+        if texts.is_empty() {
+            texts = cadcraft_dwg::tianzheng::extract_text_v9(&e.raw_data, e.handle_bits)
+                .into_iter()
+                .map(|t| cadcraft_doc::TianzhengText { x: t.x, y: t.y, text: t.text, height: t.height, width_factor: t.width_factor, rotation: t.rotation })
+                .collect();
+        }
         // 上标/下标文字（height=0 表示继承主文字）继承同实体主文字高度，否则渲染为 0 不可见。
         let inherit = texts.iter().map(|t| t.height).fold(297.5_f64, f64::max);
         for t in &mut texts {
