@@ -609,6 +609,20 @@ mod native {
         }
     }
 
+    /// 临时诊断：解码 proxy graphics，返回全部 record 的 `(record_type, 完整 data)`，
+    /// 供 dump 工具按 f64/矩阵解释（type 29 矩阵图元的完整字节）。
+    pub fn graphic_records(graphic_data: &[u8]) -> Vec<(u32, Vec<u8>)> {
+        use acadrust::entities::ProxyGraphics;
+        let Some(g) = ProxyGraphics::decode(graphic_data) else { return Vec::new(); };
+        g.records
+            .into_iter()
+            .filter_map(|r| match r {
+                acadrust::entities::ProxyGraphicRecord::Unknown { record_type, data } => Some((record_type, data)),
+                _ => None,
+            })
+            .collect()
+    }
+
     /// 从天正实体的 `raw_data` 提取 text 流（含字段容器明文 + 加密字段）。
     ///
     /// text 流在 DWG merged record 的布局 `[main][text][modular_short][flag][handles]` 中，
@@ -972,10 +986,17 @@ mod native {
     /// 从真正天正格式（V9）的 text 流提取文字（内容在 named_fields，坐标在 fixed 字段）。
     ///
     /// 真正格式的文字不在 proxy graphics（graphic_data 仅 8 字节头），而在 text 流：内容在
-    /// 命名字段（明文，如「金属附框型材截面厚度不小于20mm…」），坐标在 fixed 字段，高度在
-    /// tail 字段。实测 TCH_TEXT 布局：fixed[0]=X（mm 整数）、fixed[3]=Y（mm 整数）；文字高度
-    /// = tail_fields[1]（TDbText 的 +0x168 字段，构造函数默认 0x400c000000000000=3.5mm）。
-    pub fn extract_text_v9(raw_data: &[u8], handle_bits: i64) -> Vec<TianzhengText> {
+    /// 命名字段（明文，如「金属附框型材截面厚度不小于20mm…」），坐标在 fixed 字段，字高/旋转
+    /// 在 tail 字段。
+    ///
+    /// tail 加密字段映射（TDbText 序列化，位置点不写）：
+    /// `[样式ID@0x178, height@0x168, rotation@0x170, alignment@0x180, byte@0x184]`；
+    /// TDbMText（多行文字）额外追加 `[行距@0x198, 页宽@0x1a0]` 共 7 字段，前 5 字段同构。
+    /// 故 `height = tail[1]`（字高=缩放）、`rotation = tail[2]`（旋转角，弧度）。
+    ///
+    /// 实测：TCH_TEXT `fixed[0]=X`（mm 整数）、`fixed[3]=Y`（mm 整数）；字高是「图纸单位」
+    /// （tail[1] 如 5.743），×36 = mm（5.743×36≈207mm）。
+    pub fn extract_text_v9(raw_data: &[u8], handle_bits: i64, dxf_class: &str) -> Vec<TianzhengText> {
         let Some(f) = parse_tianzheng_fields_v9(raw_data, handle_bits) else {
             return Vec::new();
         };
@@ -988,21 +1009,39 @@ mod native {
         ) else {
             return Vec::new();
         };
-        // 文字高度 = tail_fields[1]（序列化顺序 样式ID→文字内容→height→…，height 是文字
-        // 内容后的第一个 double）；解析失败或非正回退 AutoCAD 默认字高 3.5。
-        let height = f
-            .tail_fields
-            .get(1)
-            .and_then(|s| s.parse::<f64>().ok())
-            .filter(|h| *h > 0.0)
-            .unwrap_or(3.5);
+        // TDbText 系列（单行 TCH_TEXT/cn:TDbText + 多行 TCH_MTEXT/cn:TDbMText）的 tail 前
+        // 5 字段同构：[样式ID, height, rotation, alignment, byte]。字高是「图纸单位」，
+        // ×36 才是 mm（实测报存格式 213mm 对应 tail[1]=5.948）。rotation 是弧度。
+        let is_tdbtext = matches!(dxf_class, "TCH_TEXT" | "cn:TDbText" | "TCH_MTEXT" | "cn:TDbMText");
+        let (height, rotation) = if is_tdbtext {
+            let h = f
+                .tail_fields
+                .get(1)
+                .and_then(|s| s.parse::<f64>().ok())
+                .filter(|h| (0.1..1000.0).contains(h))
+                .unwrap_or(3.5)
+                * 36.0;
+            // rotation 是「度」（实测 tail[2] 值 0.008..0.809，几乎水平；报存格式 type38
+            // 用弧度 atan2 呈现 0°/90°），故转弧度：× π/180。
+            let r = f
+                .tail_fields
+                .get(2)
+                .and_then(|s| s.parse::<f64>().ok())
+                .filter(|d| d.abs() < 360.0)
+                .unwrap_or(0.0)
+                .to_radians();
+            (h, r)
+        } else {
+            // 其他类（TDbSheet 门窗表等）tail 布局不同，用默认值。
+            (213.0, 0.0)
+        };
         vec![TianzhengText {
             x,
             y,
             text: content.clone(),
             height,
             width_factor: 1.0,
-            rotation: 0.0,
+            rotation,
         }]
     }
 
@@ -1191,7 +1230,7 @@ mod native {
 }
 
 #[cfg(not(no_dwg_bridge))]
-pub use native::{decode_coord_mm, decrypt_field, decrypt_field_auto, decrypt_field_v9, decrypt_v9_str, dump_main_stream, dump_raw_payload, dump_records, dump_type38_detail, dump_version, encode_coord_mm, encode_field, encode_text_strings, encode_text_strings_with_bits, encode_wall_segments, encrypt_field_v9, encrypt_v9_str, extract_arrow_tips, extract_circles, extract_polys, extract_text_entities, extract_text_stream, extract_text_v9, extract_wall_segments, format_double_v9, parse_text_strings, parse_tianzheng_fields, parse_tianzheng_fields_v9, read_tianzheng, replace_text_stream, translate_coord_strings, update_tianzheng_field_strings, TianzhengEntity, TianzhengFields, TianzhengText};
+pub use native::{decode_coord_mm, decrypt_field, decrypt_field_auto, decrypt_field_v9, decrypt_v9_str, dump_main_stream, dump_raw_payload, dump_records, dump_type38_detail, dump_version, encode_coord_mm, encode_field, encode_text_strings, encode_text_strings_with_bits, encode_wall_segments, encrypt_field_v9, encrypt_v9_str, extract_arrow_tips, extract_circles, extract_polys, extract_text_entities, extract_text_stream, extract_text_v9, extract_wall_segments, format_double_v9, graphic_records, parse_text_strings, parse_tianzheng_fields, parse_tianzheng_fields_v9, read_tianzheng, replace_text_stream, translate_coord_strings, update_tianzheng_field_strings, TianzhengEntity, TianzhengFields, TianzhengText};
 
 #[cfg(test)]
 mod tests {
