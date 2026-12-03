@@ -983,6 +983,46 @@ mod native {
         Some(new_strings)
     }
 
+    /// 改第 `seg_index` 段墙线段的坐标（真正格式 V9），返回新的字符串列表。
+    ///
+    /// 坐标字段按 (Y1,X1,Y2,X2) 顺序出现（[`translate_coord_strings`]），每 4 个一段，开头可能
+    /// 有一个非坐标常量。本函数定位第 `seg_index` 段的 4 个坐标字段，改写为 `(new_x1,new_y1,
+    /// new_x2,new_y2)`（建筑坐标 mm），其余字段不动。段索引越界或无坐标字段时返回 `None`。
+    pub fn set_segment_strings(
+        strings: &[String],
+        seg_index: usize,
+        new_x1: f64,
+        new_y1: f64,
+        new_x2: f64,
+        new_y2: f64,
+    ) -> Option<Vec<String>> {
+        let mut coords: Vec<(usize, f64)> = Vec::new();
+        for (i, s) in strings.iter().enumerate() {
+            if let Some(plain) = decrypt_v9_str(s) {
+                let ascii = String::from_utf8_lossy(&plain).into_owned();
+                if let Some(mm) = decode_coord_mm(&ascii) {
+                    coords.push((i, mm));
+                }
+            }
+        }
+        if coords.is_empty() {
+            return None;
+        }
+        let start = if coords.len() % 4 == 1 { 1 } else { 0 };
+        let seg_count = (coords.len() - start) / 4;
+        if seg_index >= seg_count {
+            return None;
+        }
+        let base = start + seg_index * 4;
+        let mut new_strings = strings.to_vec();
+        // (Y1, X1, Y2, X2)：注意顺序是 Y 在前 X 在后
+        new_strings[coords[base].0] = encrypt_v9_str(&encode_coord_mm(new_y1));
+        new_strings[coords[base + 1].0] = encrypt_v9_str(&encode_coord_mm(new_x1));
+        new_strings[coords[base + 2].0] = encrypt_v9_str(&encode_coord_mm(new_y2));
+        new_strings[coords[base + 3].0] = encrypt_v9_str(&encode_coord_mm(new_x2));
+        Some(new_strings)
+    }
+
     /// 从真正天正格式（V9）的 text 流提取文字（内容在 named_fields，坐标在 fixed 字段）。
     ///
     /// 真正格式的文字不在 proxy graphics（graphic_data 仅 8 字节头），而在 text 流：内容在
@@ -1230,7 +1270,7 @@ mod native {
 }
 
 #[cfg(not(no_dwg_bridge))]
-pub use native::{decode_coord_mm, decrypt_field, decrypt_field_auto, decrypt_field_v9, decrypt_v9_str, dump_main_stream, dump_raw_payload, dump_records, dump_type38_detail, dump_version, encode_coord_mm, encode_field, encode_text_strings, encode_text_strings_with_bits, encode_wall_segments, encrypt_field_v9, encrypt_v9_str, extract_arrow_tips, extract_circles, extract_polys, extract_text_entities, extract_text_stream, extract_text_v9, extract_wall_segments, format_double_v9, graphic_records, parse_text_strings, parse_tianzheng_fields, parse_tianzheng_fields_v9, read_tianzheng, replace_text_stream, translate_coord_strings, update_tianzheng_field_strings, TianzhengEntity, TianzhengFields, TianzhengText};
+pub use native::{decode_coord_mm, decrypt_field, decrypt_field_auto, decrypt_field_v9, decrypt_v9_str, dump_main_stream, dump_raw_payload, dump_records, dump_type38_detail, dump_version, encode_coord_mm, encode_field, encode_text_strings, encode_text_strings_with_bits, encode_wall_segments, encrypt_field_v9, encrypt_v9_str, extract_arrow_tips, extract_circles, extract_polys, extract_text_entities, extract_text_stream, extract_text_v9, extract_wall_segments, format_double_v9, graphic_records, parse_text_strings, parse_tianzheng_fields, parse_tianzheng_fields_v9, read_tianzheng, replace_text_stream, set_segment_strings, translate_coord_strings, update_tianzheng_field_strings, TianzhengEntity, TianzhengFields, TianzhengText};
 
 #[cfg(test)]
 mod tests {
@@ -1389,6 +1429,38 @@ mod tests {
         assert!((read(5) - (140067.394 + 1000.0)).abs() < 0.001, "X2");
         // 无坐标字段 → None
         assert_eq!(translate_coord_strings(&["hello".to_string(), "world".to_string()], 1.0, 1.0), None);
+    }
+
+    /// 改单段坐标：只改第 N 段的 (Y1,X1,Y2,X2)，其余段与常量不动。
+    #[cfg(not(no_dwg_bridge))]
+    #[test]
+    fn sets_segment_strings() {
+        let coord = |mm: f64| encrypt_v9_str(&encode_coord_mm(mm));
+        // 布局：常量 + 段0(Y1,X1,Y2,X2) + 段1(Y1,X1,Y2,X2)。坐标用万级 mm（×2^36 > 1e14 阈值）。
+        let strings = vec![
+            "{89F08ED8-8E31-4027-8575-1E50621C7787}".to_string(),
+            encrypt_v9_str("9100000100000080.0982"), // 常量
+            coord(100000.0), coord(200000.0), coord(300000.0), coord(400000.0), // 段0
+            coord(500000.0), coord(600000.0), coord(700000.0), coord(800000.0), // 段1
+        ];
+        // 改段1 为新坐标 (x1=1000000, y1=2000000, x2=3000000, y2=4000000)
+        let out = set_segment_strings(&strings, 1, 1000000.0, 2000000.0, 3000000.0, 4000000.0).unwrap();
+        let read = |i: usize| decode_coord_mm(&String::from_utf8_lossy(&decrypt_v9_str(&out[i]).unwrap())).unwrap();
+        // 常量 + 段0 不变
+        assert_eq!(out[1], strings[1]);
+        assert!((read(2) - 100000.0).abs() < 0.001, "段0 Y1 不变");
+        assert!((read(3) - 200000.0).abs() < 0.001, "段0 X1 不变");
+        assert!((read(4) - 300000.0).abs() < 0.001, "段0 Y2 不变");
+        assert!((read(5) - 400000.0).abs() < 0.001, "段0 X2 不变");
+        // 段1 改（顺序 Y1,X1,Y2,X2）
+        assert!((read(6) - 2000000.0).abs() < 0.001, "段1 Y1");
+        assert!((read(7) - 1000000.0).abs() < 0.001, "段1 X1");
+        assert!((read(8) - 4000000.0).abs() < 0.001, "段1 Y2");
+        assert!((read(9) - 3000000.0).abs() < 0.001, "段1 X2");
+        // 段索引越界 → None
+        assert_eq!(set_segment_strings(&strings, 2, 0.0, 0.0, 0.0, 0.0), None);
+        // 无坐标字段 → None
+        assert_eq!(set_segment_strings(&["hello".to_string()], 0, 0.0, 0.0, 0.0, 0.0), None);
     }
 
     /// parse_text_strings 与 encode_text_strings 互为逆操作。
