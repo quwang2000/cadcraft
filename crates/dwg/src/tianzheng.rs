@@ -1051,7 +1051,7 @@ mod native {
         };
         // TDbText 系列（单行 TCH_TEXT/cn:TDbText + 多行 TCH_MTEXT/cn:TDbMText）的 tail 前
         // 5 字段同构：[样式ID, height, rotation, alignment, byte]。字高是「图纸单位」，
-        // ×36 才是 mm（实测报存格式 213mm 对应 tail[1]=5.948）。rotation 是弧度。
+        // ×36 才是 mm（实测报存格式 213mm 对应 tail[1]=5.948）。rotation 是「度」。
         let is_tdbtext = matches!(dxf_class, "TCH_TEXT" | "cn:TDbText" | "TCH_MTEXT" | "cn:TDbMText");
         let (height, rotation) = if is_tdbtext {
             let h = f
