@@ -12,6 +12,7 @@ fn main() {
     args.next();
     let path = PathBuf::from(args.next().expect("dwg 路径"));
     let bytes = fs::read(&path).unwrap();
+    cadcraft_io::dwg_worker::allow_in_process();
     let d = cadcraft_io::read(&bytes, &path).map_err(|e| e.to_string()).unwrap();
 
     let frames = title_frames(&d, &Space::Model);
