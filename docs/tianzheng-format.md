@@ -309,3 +309,42 @@ TCH_WALL 的字段容器为空（墙属性在加密固定字段）。
 - [x] 墙（TDbWall）的固定字段语义：墙高 `TWallData+0x70`（TDbWall+0x1A0）、墙厚 `TWallData+0x60+0x68`（TDbWall+0x190+0x198），见第 6 点。柱/梁/管段等其他派生类仍待逆。
 - [ ] 字段数据类型枚举（0..210）的完整映射（已确认 s/b/d/u 四类，其余类型待展开）。
 - [x] `set_thickness`（改墙厚，直墙 2 段）：`set_tianzheng_thickness` 已实现（中线不动、双线沿法线各移 (new-old)/2）；拐角/开洞墙用 `setSegment`/`moveSegment` 原语让 AI 自算坐标。
+
+## 11. 组合体（符号实体 = 文字 + 标注线）
+
+天正的「做法标注」「引出标注」等是**组合体**（文本 + 自定义标注线），不是单实体。
+
+**继承链**：`TDbSymbComposing → TDbSymbWithText → TDbCurveEntity → TEntityBase`。
+`TDbSymbWithText` 有 **10 个子类**（箭头 TDbSymbArrow / 组合 TDbSymbComposing / 坐标
+TDbSymbCoord / 图纸索引 TDbSymbDrawingIndex / 标高 TDbSymbElevation / 索引指针
+TDbSymbIndexPointer / 修改 TDbSymbModi / 多引线 TDbSymbMultiLeader / 剖面 TDbSymbSection /
+视线 TDbInSight），全是「带文字符号」。
+
+**TDbSymbWithText 字段（5 个，10 类共享）**：
+
+| 偏移 | 类型 | 语义 |
+|---|---|---|
+| +0x150 | 硬指针 AcDbHardPointerId | 文字样式 ID |
+| +0x158 | double | height（字高） |
+| +0x160 | double | rotation（旋转） |
+| +0x168 | 硬指针 AcDbHardPointerId | 关联对象 |
+| +0x170 | ushort | alignment（对齐） |
+
+**TDbSymbComposing 字段（标注线几何）**：`+0x178` byte 标志、`+0x1b8` double 大数
+（÷2^36=坐标）、`+0x180` AcGePoint2d 2D 点、`+0x198` AcGePoint2d 2D 点、`+0x1b0` 字符串
+内容、`+0x1c0..+0x1e8` 5 个 double、`+0x1f0` byte、`+0x1e0` byte。
+
+**指针类型区分（关键）**：
+- **硬指针** AcDbHardPointerId（`TDWriteItem 0x1c4ae8f0`）：文字样式、关联对象（强引用）。
+- **软指针** AcDbSoftPointerId（filer `writeSoftPointerId` 明文）：关联实体（弱引用）。fixed[3] 即软指针。
+
+**4 通用模式**（覆盖全部天正实体，无需逐个类逆）：
+1. 序列化框架（fixed + 字段容器 + Base-26 加密）
+2. 几何编码（大数 ÷2^36 / double / 2D点 / 3D点）
+3. 指针类型（硬指针 / 软指针）
+4. 组合体模式（文字字段 + 标注线几何 + 指针关联）
+
+**看图王（浩辰 DWGFastView）**：`IAecDbObject.grx` 识别天正实体靠 `IsCustomEntity`
+（遍历 GcRxClass 继承链，类名=="TDbEntity"/"TDbCurveEntity"），解析靠 dwgOut/dwgIn
+round-trip（复用天正 arx，非独立解析）。分专业：IAecDbObject(建筑)/IElecDbObject(电气)/
+IHvacDbObject(暖通)/IMepDbObject(机电)/IWtDbObject(给排水)。
