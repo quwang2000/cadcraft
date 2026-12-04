@@ -1029,26 +1029,32 @@ mod native {
     /// 命名字段（明文，如「金属附框型材截面厚度不小于20mm…」），坐标在 fixed 字段，字高/旋转
     /// 在 tail 字段。
     ///
-    /// tail 加密字段映射（TDbText 序列化，位置点不写）：
-    /// `[样式ID@0x178, height@0x168, rotation@0x170, alignment@0x180, byte@0x184]`；
+    /// tail 加密字段映射（TDbText 序列化，位置点不写；偏移由构造函数 0x1c39a280 确认）：
+    /// `[样式ID@0x180, height@0x170, rotation@0x178, alignment@0x188, byte@0x18c]`；
     /// TDbMText（多行文字）额外追加 `[行距@0x198, 页宽@0x1a0]` 共 7 字段，前 5 字段同构。
-    /// 故 `height = tail[1]`（字高=缩放）、`rotation = tail[2]`（旋转角，弧度）。
+    /// 故 `height = tail[1]`（字高=缩放）、`rotation = tail[2]`（旋转角，度）。
     ///
-    /// 实测：TCH_TEXT `fixed[0]=X`（mm 整数）、`fixed[3]=Y`（mm 整数）；字高是「图纸单位」
-    /// （tail[1] 如 5.743），×36 = mm（5.743×36≈207mm）。
+    /// 实测（真正格式）：`fixed[0]=X`（模型空间 mm 整数）；**Y 坐标不序列化**——位置点
+    /// +0x160(Y)/+0x168(Z) 在 TDbText 序列化时不写，viewport 变换（Layout2Wcs/Wcs2Layout）
+    /// 只处理标高 Z，故文字实体里没有 Y。`fixed[3]` 是软指针 handle，不是坐标。
     pub fn extract_text_v9(raw_data: &[u8], handle_bits: i64, dxf_class: &str) -> Vec<TianzhengText> {
         let Some(f) = parse_tianzheng_fields_v9(raw_data, handle_bits) else {
             return Vec::new();
         };
-        let Some((content, _)) = f.named_fields.iter().find(|(n, _)| !n.is_empty()) else {
+        // 内容 = 第一个非空、非 T20 字段名的 named_field（T20xx 是字段容器字段名，不是内容）。
+        let Some((content, _)) = f
+            .named_fields
+            .iter()
+            .find(|(n, _)| !n.is_empty() && !n.starts_with("T20"))
+        else {
             return Vec::new();
         };
-        let (Some(x), Some(y)) = (
-            f.fixed_fields.get(0).and_then(|s| s.parse::<f64>().ok()),
-            f.fixed_fields.get(3).and_then(|s| s.parse::<f64>().ok()),
-        ) else {
+        let Some(x) = f.fixed_fields.get(0).and_then(|s| s.parse::<f64>().ok()) else {
             return Vec::new();
         };
+        // Y 坐标不序列化（位置点 +0x160 不写，viewport 变换只处理标高 Z），用 0 近似。
+        // fixed[3] 是软指针 handle，不是坐标，不可当 Y。
+        let y = 0.0;
         // TDbText 系列（单行 TCH_TEXT/cn:TDbText + 多行 TCH_MTEXT/cn:TDbMText）的 tail 前
         // 5 字段同构：[样式ID, height, rotation, alignment, byte]。字高是「图纸单位」，
         // ×36 才是 mm（实测报存格式 213mm 对应 tail[1]=5.948）。rotation 是「度」。
