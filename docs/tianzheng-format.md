@@ -303,6 +303,50 @@ TCH_WALL 的字段容器为空（墙属性在加密固定字段）。
 墙长 36.8m 合理。text 流大数 = 公共常量 `9100000100000080`（每墙相同，非坐标）+ 点1 X/Y +
 点2 X/Y。**注意：墙起终点坐标在 text 流（Base-26 大数），不在 main 流**（main 流仅 459 bit）。
 
+## 9.6 文字坐标 + Layout2Wcs 语义（2026-12-05 逆向坐实）
+
+### Layout2Wcs = 布局类型 GUID 编码（非坐标变换）
+
+`TEntityBase::Layout2Wcs` 有两个重载，**都不是坐标变换**：
+
+- **输出重载**（`0x1c49ff30`，DwgOutFields 调）：查表返回「布局类型 GUID」字符串。表 = 100 个
+  明文 GUID（`0x1c7183e0` 起，ASCII `{...}`）+ 103 个加密 GUID（`0x1c719400` 起，Base-26
+  key2=0x3d 编码）。按类型索引返回（第 4 参 = this+0x108 + 2，版本>19 时；≤19 时第 4 参 =
+  this+0x108 不加 2）。
+- **逆变换**（`0x1c4a10e0`，DwgInFields 调）：从 GUID 字符串的 `[6]/[0x20]/[0x1c]`（新，版本
+  ≥19）或 `[4]/[0x10]/[0x1e]`（旧）三个**单字符** `wtoi`，组合 `百*100 + 十*10 + 个` 存
+  this+0x108（布局类型索引）。
+- **解密**（`sub_1c4a2250`，版本≥19 路径）：Base-26 解码 `(c0-0x3d)*26 + (c1-0x3d)` + XOR
+  （key1=`0xd3>>8`=0，无效果）。实测解出 `0x1c719400` 的加密 GUID =
+  `{AE76A078-58CE-40C1-9D2A-13F04F003C34}`。
+
+**修正**：第 9.5 节 text 流布局写的「产品 GUID（明文）」其实是 Layout2Wcs 输出的**布局类型
+GUID**（非产品标识）。产品标识 GUID 是 DwgOutFields 末尾写的 `{FB4404A7-...}`。
+
+### 文字坐标（真正格式 TCH_TEXT，dump_tz_precise 实测）
+
+```
+[0] 明文 GUID "{89F08ED8-...}"    ← Layout2Wcs 输出（布局类型 GUID）
+[1] 密 "78816"                   ← fixed[0] = X 坐标（模型空间 mm 整数）
+[2] 密 "0000000000000000.00914"  ← +0x08
+[3] 密 "0000000000000000.706"    ← +0x10（layout rotation，度）
+[4] 密 "500"                     ← 软指针 handle
+[5..] TDBXDATAMAP_BLOCK + T20d1/d2/d4
+[10] 明文 GUID "{209943AA-...}"   ← 关联对象 GUID
+[11] 密 "405"                    ← tail[0] 样式ID
+[12] 明文 "146.27m^U2^U"         ← 文字内容
+[13] 密 "...5.132"               ← tail[1] height
+[14] 密 "...0.005"               ← tail[2] rotation
+[15] 密 "457"                    ← tail[3] alignment
+[16] 密 "700"                    ← tail[4] byte
+```
+
+**X 坐标 = fixed[0]**（`extract_text_v9` 已正确取 `fixed_fields[0]`）。**Y 坐标不序列化**：
+位置点 `+0x158(X)/+0x160(Y)/+0x168(Z)` 在 `TDbText::dwgOutFields` 不写；反序列化
+`TDbCurveEntity::dwgInFields`（传 this+0x18）→ `AcDbEntity::dwgInFields` +
+`TEntityBase::DwgInFields`（`0x1c49c420`）也不恢复位置点。Y 在天正布局体系（layout + viewport
+变换），静态不可得，需动态调试读运行时 `+0x160`。
+
 ## 10. 待完成
 
 - [ ] 数值字段值（b/d/u）从 main 流位解码（需按字段顺序读取，字段名在 text 流、数值在 main 流交错对应）。
