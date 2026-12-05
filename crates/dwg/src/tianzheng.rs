@@ -859,18 +859,55 @@ mod native {
         out
     }
 
-    /// 解密 text 流里的加密字段，自动识别 V8（`0x18B` + XOR 0x05）与 V9（`0xD0`，无 XOR）。
+    /// 解密报存格式里老版本天正实体（guid 非 `89F08ED8`）的加密字段：Base-26 偏移 `0x199`、
+    /// XOR `0x03`（实测慈利团溪 `_t5.dwg`，密文 code unit 落点 `U+0199..U+01B2`）。
     ///
-    /// 依据首 code unit 的落点判断：V9 密文在 `U+00D0..U+00E9`，V8 密文在 `0x18B..0x1A4`，
-    /// 二者不重叠。
+    /// 与 [`decrypt_field`]（`0x18B` + XOR 0x05，TIANZHENTEST 测试文件）是两套参数，靠首 code
+    /// unit 落点区分。
+    pub fn decrypt_field_v8(code_units: &[u16]) -> Vec<u8> {
+        const OFFSET: u16 = 0x199;
+        const XOR: u8 = 0x03;
+        let mut out = Vec::new();
+        for pair in code_units.chunks(2) {
+            if pair.len() < 2 {
+                break;
+            }
+            let c0 = pair[0].wrapping_sub(OFFSET);
+            let c1 = pair[1].wrapping_sub(OFFSET);
+            if c0 >= 26 || c1 >= 26 {
+                continue;
+            }
+            out.push(((c0 * 26 + c1) as u8) ^ XOR);
+        }
+        out
+    }
+
+    /// 解密 text 流里的加密字段，自动识别三种密文（按首 code unit 落点）：
+    /// V9（`0xD0..0xE9` 无 XOR）、老版本报存（`0x199..0x1B2` XOR 0x03）、
+    /// V8 测试文件（`0x18B..0x1A4` XOR 0x05）。
     pub fn decrypt_field_auto(code_units: &[u16]) -> Vec<u8> {
-        let is_v9 = code_units
-            .first()
-            .is_some_and(|&u| (0xD0..=0xE9).contains(&u));
-        if is_v9 {
+        let first = code_units.first().copied().unwrap_or(0);
+        if (0xD0..=0xE9).contains(&first) {
             decrypt_field_v9(code_units)
+        } else if (0x199..=0x1B2).contains(&first) {
+            decrypt_field_v8(code_units)
         } else {
             decrypt_field(code_units)
+        }
+    }
+
+    /// 判断一个字符串是否是加密字段（任一已知密文 code unit 落点），并解密；否则 `None`。
+    pub fn decrypt_str_auto(s: &str) -> Option<Vec<u8>> {
+        let units: Vec<u16> = s.encode_utf16().collect();
+        if units.len() % 2 != 0 || units.is_empty() {
+            return None;
+        }
+        if units.iter().all(|&u| (0xD0..=0xE9).contains(&u)) {
+            Some(decrypt_field_v9(&units))
+        } else if units.iter().all(|&u| (0x199..=0x1B2).contains(&u)) {
+            Some(decrypt_field_v8(&units))
+        } else {
+            None
         }
     }
 
@@ -1041,10 +1078,13 @@ mod native {
         let Some(f) = parse_tianzheng_fields_v9(raw_data, handle_bits) else {
             return Vec::new();
         };
-        // 内容 = 第一个非空、非 T20 字段名的 named_field（T20xx 是字段容器字段名，不是内容）。
+        // 内容 = 最后一个非空、非 T20 字段名的 named_field（T20xx 是字段容器字段名）。
+        // 组合体/引注（TDbSymbWithText 系）的 named_fields 是「字段名在前、内容在后」
+        // （如 TCH_MULTILEADER 的「线下文字页宽」→「磨砂玻璃」），取最后一个才是内容。
         let Some((content, _)) = f
             .named_fields
             .iter()
+            .rev()
             .find(|(n, _)| !n.is_empty() && !n.starts_with("T20"))
         else {
             return Vec::new();
@@ -1052,9 +1092,16 @@ mod native {
         let Some(x) = f.fixed_fields.get(0).and_then(|s| s.parse::<f64>().ok()) else {
             return Vec::new();
         };
-        // Y 坐标不序列化（位置点 +0x160 不写，viewport 变换只处理标高 Z），用 0 近似。
-        // fixed[3] 是软指针 handle，不是坐标，不可当 Y。
-        let y = 0.0;
+        // Y 坐标：标注文字（尺寸/门窗/标高/编号等）的 tail[1] 是大数（>1e14），= Y mm × 2^39
+        // （报存格式实测，÷2^39 得图框内 Y 0.2~18m）；说明文字（多行正文）的 tail[1] 是小值
+        // （height），此时位置点 +0x160 不写、Y 在布局体系，用 0 近似。fixed[3] 是软指针 handle。
+        let y = f
+            .tail_fields
+            .get(1)
+            .and_then(|s| s.parse::<f64>().ok())
+            .filter(|v| v.abs() > 1e14)
+            .map(|v| v / 549_755_813_888.0) // 2^39
+            .unwrap_or(0.0);
         // TDbText 系列（单行 TCH_TEXT/cn:TDbText + 多行 TCH_MTEXT/cn:TDbMText）的 tail 前
         // 5 字段同构：[样式ID, height, rotation, alignment, byte]。字高是「图纸单位」，
         // ×36 才是 mm（实测报存格式 213mm 对应 tail[1]=5.948）。rotation 是「度」。
@@ -1116,8 +1163,8 @@ mod native {
                 i += 1;
                 continue;
             }
-            // 加密固定字段
-            if let Some(plain) = decrypt_v9_str(s) {
+            // 加密固定字段（V9 `0xD0` / 老版本报存 `0x199` 均在此解密）
+            if let Some(plain) = decrypt_str_auto(s) {
                 let ascii = String::from_utf8_lossy(&plain).into_owned();
                 if assoc_seen {
                     out.tail_fields.push(ascii);
@@ -1143,7 +1190,7 @@ mod native {
                 !x.starts_with('{')
                     && !x.starts_with("TDBX")
                     && !x.starts_with("T20")
-                    && decrypt_v9_str(x).is_none()
+                    && decrypt_str_auto(x).is_none()
                     && !x.is_empty()
             };
             // 字段名后紧跟的明文串是「值」当且仅当它后面不再跟明文串（否则它是中间字段名，
@@ -1276,7 +1323,7 @@ mod native {
 }
 
 #[cfg(not(no_dwg_bridge))]
-pub use native::{decode_coord_mm, decrypt_field, decrypt_field_auto, decrypt_field_v9, decrypt_v9_str, dump_main_stream, dump_raw_payload, dump_records, dump_type38_detail, dump_version, encode_coord_mm, encode_field, encode_text_strings, encode_text_strings_with_bits, encode_wall_segments, encrypt_field_v9, encrypt_v9_str, extract_arrow_tips, extract_circles, extract_polys, extract_text_entities, extract_text_stream, extract_text_v9, extract_wall_segments, format_double_v9, graphic_records, parse_text_strings, parse_tianzheng_fields, parse_tianzheng_fields_v9, read_tianzheng, replace_text_stream, set_segment_strings, translate_coord_strings, update_tianzheng_field_strings, TianzhengEntity, TianzhengFields, TianzhengText};
+pub use native::{decode_coord_mm, decrypt_field, decrypt_field_auto, decrypt_field_v8, decrypt_field_v9, decrypt_str_auto, decrypt_v9_str, dump_main_stream, dump_raw_payload, dump_records, dump_type38_detail, dump_version, encode_coord_mm, encode_field, encode_text_strings, encode_text_strings_with_bits, encode_wall_segments, encrypt_field_v9, encrypt_v9_str, extract_arrow_tips, extract_circles, extract_polys, extract_text_entities, extract_text_stream, extract_text_v9, extract_wall_segments, format_double_v9, graphic_records, parse_text_strings, parse_tianzheng_fields, parse_tianzheng_fields_v9, read_tianzheng, replace_text_stream, set_segment_strings, translate_coord_strings, update_tianzheng_field_strings, TianzhengEntity, TianzhengFields, TianzhengText};
 
 #[cfg(test)]
 mod tests {
