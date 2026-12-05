@@ -1143,20 +1143,23 @@ mod native {
         let Some(x) = f.fixed_fields.get(0).and_then(|s| s.parse::<f64>().ok()) else {
             return Vec::new();
         };
-        // Y 坐标：标注文字（尺寸/门窗/标高/编号等）的 tail[1] 是大数（>1e14），= Y mm × 2^39
-        // （报存格式实测，÷2^39 得图框内 Y 0.2~18m）；说明文字（多行正文）的 tail[1] 是小值
-        // （height），此时位置点 +0x160 不写、Y 在布局体系，用 0 近似。fixed[3] 是软指针 handle。
+        // Y 坐标：标注文字（尺寸/门窗/标高/编号等）与符号类（做法引注/引注/标高/索引，TDbSymbWithText
+        // 系）的 tail 第一个坐标大数（>1e14）= Y mm × 2^39（报存格式实测，÷2^39 得图框内 Y 0.2~18m）。
+        // 说明文字（多行正文）的 tail 无大数（tail[1] 是小值 height），Y 在布局体系，用 0 近似。
         let y = f
             .tail_fields
-            .get(1)
-            .and_then(|s| s.parse::<f64>().ok())
-            .filter(|v| v.abs() > 1e14)
+            .iter()
+            .filter_map(|s| s.parse::<f64>().ok())
+            .find(|v| v.abs() > 1e14)
             .map(|v| v / 549_755_813_888.0) // 2^39
             .unwrap_or(0.0);
         // TDbText 系列（单行 TCH_TEXT/cn:TDbText + 多行 TCH_MTEXT/cn:TDbMText）的 tail 前
         // 5 字段同构：[样式ID, height, rotation, alignment, byte]。字高是「图纸单位」，
         // ×36 才是 mm（实测报存格式 213mm 对应 tail[1]=5.948）。rotation 是「度」。
-        let is_tdbtext = matches!(dxf_class, "TCH_TEXT" | "cn:TDbText" | "TCH_MTEXT" | "cn:TDbMText");
+        let is_tdbtext = matches!(dxf_class,
+            "TCH_TEXT" | "cn:TDbText" | "TCH_MTEXT" | "cn:TDbMText"
+            | "TCH_COMPOSING" | "TCH_MULTILEADER" | "TCH_ELEVATION"
+            | "TCH_DRAWINGINDEX" | "TCH_INDEXPOINTER" | "TCH_ARROW" | "TCH_RADIUSDIM");
         let (height, rotation) = if is_tdbtext {
             let h = f
                 .tail_fields
