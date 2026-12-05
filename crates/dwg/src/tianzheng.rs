@@ -1079,19 +1079,44 @@ mod native {
             return Vec::new();
         };
         // 表（TCH_SHEET）是「区域实体」：named_fields 是表的全部单元格文字（标题/列头/数据，
-        // 几十个），不能只取一个。单元格坐标在 tail 的坐标大数里，配对关系复杂，这里先按
-        // 控制点 X + 递增 Y 竖排近似，至少不丢文字。
+        // 几十个）。单元格坐标 = 控制点 + 列偏移/行偏移（不直接存储，从列宽/行高累加）。
+        // 列偏移 = tail 里出现 1 次的坐标大数（÷2^39，递增的 N 个值 = N-1 列 + 1 边界）；
+        // 出现多次的坐标大数是行高/重复尺寸。这里按「列偏移 + 递增行」近似还原行列网格。
         if dxf_class == "TCH_SHEET" {
-            let Some(x) = f.fixed_fields.get(0).and_then(|s| s.parse::<f64>().ok()) else {
+            let Some(x0) = f.fixed_fields.get(0).and_then(|s| s.parse::<f64>().ok()) else {
                 return Vec::new();
             };
+            let mut coords: Vec<f64> = Vec::new();
+            for s in &f.tail_fields {
+                if let Ok(v) = s.parse::<f64>() {
+                    if v.abs() > 1e14 {
+                        coords.push(v / 549_755_813_888.0); // ÷2^39 → mm
+                    }
+                }
+            }
+            // 出现 1 次的坐标大数 = 列偏移（递增）；>2000mm 排除标题高度之类的小值。
+            let mut col_offsets: Vec<f64> = Vec::new();
+            for v in &coords {
+                let n = coords.iter().filter(|c| (*c - *v).abs() < 0.001).count();
+                if n == 1 && *v > 2000.0 {
+                    col_offsets.push(*v);
+                }
+            }
+            col_offsets.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            col_offsets.dedup_by(|a, b| (*a - *b).abs() < 0.001);
+            let cols = col_offsets.len().min(6).max(1);
+            let row_h = 350.0; // 行距近似（表行高精确值在 tail 行高字段，待逆）
             let mut texts = Vec::new();
-            let mut y = 0.0;
+            let mut idx = 0;
             for (n, _) in f
                 .named_fields
                 .iter()
                 .filter(|(n, _)| !n.is_empty() && !n.starts_with("T20") && !n.starts_with("TDBX"))
             {
+                let col = idx % cols;
+                let row = idx / cols;
+                let x = x0 + col_offsets.get(col).copied().unwrap_or(0.0);
+                let y = row as f64 * row_h;
                 texts.push(TianzhengText {
                     x,
                     y,
@@ -1100,7 +1125,7 @@ mod native {
                     width_factor: 1.0,
                     rotation: 0.0,
                 });
-                y += 350.0; // 行距近似
+                idx += 1;
             }
             return texts;
         }
