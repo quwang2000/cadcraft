@@ -347,6 +347,23 @@ GUID**（非产品标识）。产品标识 GUID 是 DwgOutFields 末尾写的 `{
 `TEntityBase::DwgInFields`（`0x1c49c420`）也不恢复位置点。Y 在天正布局体系（layout + viewport
 变换），静态不可得，需动态调试读运行时 `+0x160`。
 
+## 9.7 表格实体 TDbSheet 序列化（2026-12-05 逆向）
+
+TDbSheet（TCH_SHEET 门窗表/砂浆表）继承 TDbCurveEntity，序列化（`dwgInFields@0x1c2b5740`）：
+
+```
+基类 TDbCurveEntity → TGridStyle → TDividerStyle×3 → TSheetTitle
+→ TSheetColumn×N（列：样式+分隔线+byte+列宽 TDReadDouble+样式+分隔线）
+→ TSheetRow×M（行高）→ TGridRange×K（合并范围）→ TGridCell×L（单元格）
+→ 3D 点（AcGePoint3d，表位置）
+```
+
+- **单元格文字**在 TGridCell（`TDReadItem(PEAG)`），对应 named_fields。
+- **单元格坐标不存储**：TGridCell 无坐标字段，坐标由 `GetCellPoint(HH)` 从「位置 + 累计列宽/行高」计算。
+- **列宽/行高/位置**是 TDReadDouble / 3D 点（加密 double，报存格式 ×2^39）。
+- tail 坐标大数（÷2^39）分布：7 个不同值 = 列宽（6 列 + 边界），重复值 = 行高/行 Y。字段分组变长（合并单元格）。
+- 精确行列渲染需逆 TGridStyle/TDividerStyle/TSheetTitle 的字段分组；当前 `extract_text_v9` 竖排近似。
+
 ## 10. 待完成
 
 - [ ] 数值字段值（b/d/u）从 main 流位解码（需按字段顺序读取，字段名在 text 流、数值在 main 流交错对应）。
