@@ -1078,6 +1078,32 @@ mod native {
         let Some(f) = parse_tianzheng_fields_v9(raw_data, handle_bits) else {
             return Vec::new();
         };
+        // 表（TCH_SHEET）是「区域实体」：named_fields 是表的全部单元格文字（标题/列头/数据，
+        // 几十个），不能只取一个。单元格坐标在 tail 的坐标大数里，配对关系复杂，这里先按
+        // 控制点 X + 递增 Y 竖排近似，至少不丢文字。
+        if dxf_class == "TCH_SHEET" {
+            let Some(x) = f.fixed_fields.get(0).and_then(|s| s.parse::<f64>().ok()) else {
+                return Vec::new();
+            };
+            let mut texts = Vec::new();
+            let mut y = 0.0;
+            for (n, _) in f
+                .named_fields
+                .iter()
+                .filter(|(n, _)| !n.is_empty() && !n.starts_with("T20") && !n.starts_with("TDBX"))
+            {
+                texts.push(TianzhengText {
+                    x,
+                    y,
+                    text: n.clone(),
+                    height: 213.0,
+                    width_factor: 1.0,
+                    rotation: 0.0,
+                });
+                y += 350.0; // 行距近似
+            }
+            return texts;
+        }
         // 内容 = 最后一个非空、非 T20 字段名的 named_field（T20xx 是字段容器字段名）。
         // 组合体/引注（TDbSymbWithText 系）的 named_fields 是「字段名在前、内容在后」
         // （如 TCH_MULTILEADER 的「线下文字页宽」→「磨砂玻璃」），取最后一个才是内容。
