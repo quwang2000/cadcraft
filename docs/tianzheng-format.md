@@ -341,11 +341,10 @@ GUID**（非产品标识）。产品标识 GUID 是 DwgOutFields 末尾写的 `{
 [16] 密 "700"                    ← tail[4] byte
 ```
 
-**X 坐标 = fixed[0]**（`extract_text_v9` 已正确取 `fixed_fields[0]`）。**Y 坐标不序列化**：
-位置点 `+0x158(X)/+0x160(Y)/+0x168(Z)` 在 `TDbText::dwgOutFields` 不写；反序列化
-`TDbCurveEntity::dwgInFields`（传 this+0x18）→ `AcDbEntity::dwgInFields` +
-`TEntityBase::DwgInFields`（`0x1c49c420`）也不恢复位置点。Y 在天正布局体系（layout + viewport
-变换），静态不可得，需动态调试读运行时 `+0x160`。
+**X 坐标 = fixed[0]**（`extract_text_v9` 已正确取 `fixed_fields[0]`）。**Y 坐标分两类**
+（见第 12.4 节坐实）：标注文字位置点 Y 序列化为 `tail[1]` 大数 ÷2^39（非零）；说明文字位置点
+恒 (0,0,0)（序列化不写，`TDReadItem@TgDataEncrypt`(Point3d) 读 text 流加密字段）。说明文字 Y
+在天正布局体系，静态不可得，需动态调试读运行时 `+0x160`。
 
 ## 9.7 表格实体 TDbSheet 序列化（2026-12-05 逆向）
 
@@ -409,3 +408,74 @@ TDbSymbIndexPointer / 修改 TDbSymbModi / 多引线 TDbSymbMultiLeader / 剖面
 （遍历 GcRxClass 继承链，类名=="TDbEntity"/"TDbCurveEntity"），解析靠 dwgOut/dwgIn
 round-trip（复用天正 arx，非独立解析）。分专业：IAecDbObject(建筑)/IElecDbObject(电气)/
 IHvacDbObject(暖通)/IMepDbObject(机电)/IWtDbObject(给排水)。
+
+## 12. main/text 流结构 + 序列化函数地址（2026-12-06 逆向定论）
+
+本节纠正旧地址错误并坐实序列化链（sys25x64/tch_kernal.arx，sha256
+`21a350595f8d38d2250e93621cdae8a8e366e0ed2011cd6f1b394be949045261`）。
+
+### 12.1 函数地址纠正（重要，旧地址多处记错）
+
+| 函数 | 正确地址 | 旧误记 |
+|---|---|---|
+| `TEntityFields::DwgIn` | **0x1c4911d0** | 0x1c493060（实为 `SFD`） |
+| `TEntityFields::DwgOut` | 0x1c491260 | — |
+| `TEntityFields::SFD` | 0x1c493030 | — |
+| `TEntityField::DwgIn` | **0x1c4fa010** | 0x1c4fb020（实为 `SetData`） |
+| `TEntityField::SetData` | 0x1c4faff0 | — |
+| `TEntityBase::DwgInFields` | **0x1c49a430** | 0x1c49c420（实为 `GetGrip`） |
+| `TEntityBase::GetGrip` | 0x1c49c420 | — |
+| `TDbText::dwgInFields` | **0x1c3a5f10** | 0x1c3a7520（sys24 地址混用） |
+| `TDbText` 字段读取 | sub_1c3a5f68（0x1c3a5f10 尾调） | — |
+
+### 12.2 raw_data 开头是 type_code（不是字段数）
+
+acadrust 的 `raw_dwg_data`（merged record payload）开头是 **type_code**（`read_object_type`，
+R2010+ AC1024+ 编码 = 2bit 前缀 + 条件字节：`00`→1字节、`01`→1字节+0x1F0、`10/11`→2字节 raw
+short）。26B90 实测 `type_code=526`（读 10 bit）。**随后才是 main 流**（版本 byte `readByte`
+vtable 0x158）。之前把 raw_data 开头当「字段数 BL」是错位根源，`extract_position_v9`/
+`dump_main_stream` 均因此失效。
+
+### 12.3 字段容器序列化链（坐实）
+
+- `TEntityFields::DwgIn`（0x1c4911d0）：`readInt(vtable 0x108, 字段数)` + 循环
+  `TEntityField::DwgIn`（每字段先构造 `TEntityField(默认字段名, type=0xffffffff)` 再读入）。
+- `TEntityField::DwgIn`（0x1c4fa010）：`readString(vtable 0xc0, 字段名)` +
+  `readShort(vtable 0x118, 16bit 类型)` + `switch(类型)`。跳转表 = byte 索引 `0x1c4fa410` +
+  dword 表 `0x1c4fa3bc`；`type ≤ 0xd2(210)` 才有 case，否则 default 不读值。
+- 字段容器在 `TEntityBase::DwgInFields`（0x1c49a430）里，版本门控顺序：
+  `readByte(0x158 版本)` →（版本>9）Layout2Wcs 字符串 →（版本>12）rand ushort →
+  `TDReadDouble(+0x08/+0x10)` → byte 标志 + 软指针列表 →（版本>4）`TEntityFields::DwgIn`
+  （字段容器，this+0xa0）→（版本>5）TDbXDataMap（this+0xd0）→（版本>7）readString(GUID) →
+  （版本>9）byte 标志。
+
+### 12.4 位置点真相（TDbText::dwgInFields）
+
+`TDbText::dwgInFields`（0x1c3a5f10）→ 基类 `TDbCurveEntity::dwgInFields` →
+`TEntityBase::DwgInFields`，然后（sub_1c3a5f68）读 TDbText 自身字段，版本 ≤2 明文 / >2 加密
+（`TDReadItem@TgDataEncrypt`）：
+
+```
+readByte(0x158 版本) → TDReadHardPointerId(样式ID) → 内容(明文) →
+TDReadItem(Point3d, 位置点 this+0x150) → TDReadDouble(height) → TDReadDouble(rotation) →
+TDReadItem(alignment) → TDReadItem(byte) → 软指针×2(版本>3)
+```
+
+- **位置点通过 `TDReadItem@TgDataEncrypt`(Point3d) 从 text 流加密读**（不在 main 流）——
+  推翻旧「位置点=WCS=main流」结论（601c09bc 提交）。
+- **标注文字位置点 Y 非零**：`tail[1]` 大数 ÷2^39 = Y mm（26BD3 "0181000000000008.326"
+  ÷2^39=329.2）；X=`fixed[0]`。**说明文字位置点恒 (0,0,0)**（序列化不写），模型坐标静态不可得。
+
+### 12.5 viewport 变换死路 + 软指针关联对象
+
+- 慈利团溪 _t5.dwg 仅 2 个 VIEWPORT（3D50 空默认；3D54 `view_center=(57725,8210)`
+  `view_height=65358`），3D54 scale≈10893，对文字布局坐标（0~85m）做 paper→model 变换得几百
+  公里，明显错——**天正文字不走标准 DWG viewport 变换**，走天正自己的布局体系。
+- 软指针（`fixed[3]`）指向关联普通实体（Line/Arc/Hatch），是模型坐标（几百米量级），与文字
+  `fixed[0]`（布局坐标 0~85m）差约 150 倍。软指针只给「关联对象位置」，不是文字位置。
+
+### 12.6 下一步（动态调试）
+
+文字精确 WCS 坐标静态逆向已到头。唯一可靠手段 = Frida 读 `TDbText` 渲染时 `GetCenter`
+（RVA 0x7d540）返回（this+0x140）。`TDbText` 默认不触发渲染（REGEN/缩放只渲染
+TDbSheet/符号类），需用户在天正里**点选文字**触发 viewportDraw 才能读到。
