@@ -449,22 +449,32 @@ vtable 0x158）。之前把 raw_data 开头当「字段数 BL」是错位根源�
   （字段容器，this+0xa0）→（版本>5）TDbXDataMap（this+0xd0）→（版本>7）readString(GUID) →
   （版本>9）byte 标志。
 
-### 12.4 位置点真相（TDbText::dwgInFields）
+### 12.4 位置点真相（TDbText::dwgInFields，Frida 实测坐实）
 
-`TDbText::dwgInFields`（0x1c3a5f10）→ 基类 `TDbCurveEntity::dwgInFields` →
-`TEntityBase::DwgInFields`，然后（sub_1c3a5f68）读 TDbText 自身字段，版本 ≤2 明文 / >2 加密
-（`TDReadItem@TgDataEncrypt`）：
+`TDbText::dwgInFields`（sys24 RVA 0x3a7520 / sys25 0x1c3a5f10）→ 基类 `TDbCurveEntity::dwgInFields`
+→ `TEntityBase::DwgInFields` → 版本 byte 检查（≤4 继续）→ 版本 ≤2 明文 / >2 加密
+（`TDReadItem@TgDataEncrypt`）。sys24 反汇编确认字段顺序与目标偏移：
 
 ```
-readByte(0x158 版本) → TDReadHardPointerId(样式ID) → 内容(明文) →
-TDReadItem(Point3d, 位置点 this+0x150) → TDReadDouble(height) → TDReadDouble(rotation) →
-TDReadItem(alignment) → TDReadItem(byte) → 软指针×2(版本>3)
+readByte(版本) → TDReadHardPointerId(样式ID, rdi+0x180, @0x137d5d0) → 内容(明文, rdi+0x150) →
+TDReadItem(Point3d, 位置点 rdi+0x158, @0x137dec0) → TDReadDouble(height, rdi+0x170, @0x137d4a0) →
+TDReadDouble(rotation, rdi+0x178) → TDReadItem(alignment) → TDReadItem(byte, rdi+0x18c) →
+软指针×2(版本>3)
 ```
 
-- **位置点通过 `TDReadItem@TgDataEncrypt`(Point3d) 从 text 流加密读**（不在 main 流）——
-  推翻旧「位置点=WCS=main流」结论（601c09bc 提交）。
-- **标注文字位置点 Y 非零**：`tail[1]` 大数 ÷2^39 = Y mm（26BD3 "0181000000000008.326"
-  ÷2^39=329.2）；X=`fixed[0]`。**说明文字位置点恒 (0,0,0)**（序列化不写），模型坐标静态不可得。
+- **位置点目标 = this+0x158(X)/+0x160(Y)/+0x168(Z)**（反汇编 `lea r9,[rdi+0x158]`），与
+  `GetLocation`(0x7d540) / `SetLocation`(0x86cb0) 读写同一偏移。
+- **Frida 实测（hook dwgInFields onLeave 读 this+0x158）：位置点非零！** 慈利团溪 _t5.dwg
+  反序列化 407 个 TDbText，**325 个位置点非零**，值是 **WCS 模型坐标 mm**：
+  `(40645.72, -7379.81, 0)`（40.6m,-7.4m）、`(112159.86, -446.05)`、`(-250564.91, 13008.63)`。
+  **旧「位置点恒 (0,0,0)」结论作废**——那 82 个零值（407−325）才是说明文字（多行正文，位置点
+  确实恒 0），325 个非零是标注文字。
+- **位置点在 main 流**（不在 text 流）：`tail[1]` 大数 ÷2^39 是**别的字段**（不是位置点，
+  位置点值 40645.72 与 tail[1] 大数 329.2 量级不同）。601c09bc「位置点=WCS=main流，1 字节标记
+  + raw double」方向对，`extract_position_v9` 只是漏了 raw_data 开头的 type_code 前缀导致错位。
+- **待精确定位**：位置点在 main 流的 bit offset（type_code + 版本 byte ×2 之后）与编码
+  （raw double + bit shift 或加密），需继续逆 TDReadItem(Point3d) 实际函数或 Frida 读 filer
+  bit position。
 
 ### 12.5 viewport 变换死路 + 软指针关联对象
 

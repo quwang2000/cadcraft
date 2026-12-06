@@ -562,21 +562,13 @@ mod native {
         use acadrust::io::dwg::DwgVersion;
         use acadrust::types::DxfVersion;
         let mut br = DwgBitReader::new(raw_data.to_vec(), DwgVersion::AC24, DxfVersion::AC1032);
-        // 字段容器：字段数 BL + 逐字段（类型 RC + 值按 DataType case）。
-        let count = br.read_bit_long();
-        for _ in 0..count {
-            let ty = br.read_raw_char();
-            match ty {
-                0 => { br.read_bit(); }
-                1 | 2 => { br.read_raw_char(); }
-                3 => { br.read_raw_char(); }
-                4 => { br.read_bit_short(); }
-                5 => { br.read_bit_short(); }
-                6 => { br.read_bit_long(); }
-                200..=210 => { br.read_bit_double(); }
-                _ => {} // default：不写 main 流值
-            }
-        }
+        // raw_data 开头是 type_code（read_object_type，R2010+ 2bit 前缀 + 1/2 字节）。
+        // 随后 main 流：TEntityBase 版本 byte（readByte vtable 0x158）→ TDbText 版本 byte
+        // （sub_1c3a5f68 读的 stack_70）→ 位置点。版本 ≤ 4 时**不读字段容器**（字段名/样式ID/
+        // 内容/height 等加密字段都在 text 流，不占 main 流 bit）。
+        let _tc = br.read_object_type();
+        let _ver_entity = br.read_byte();
+        let _ver_text = br.read_byte();
         // 位置点：3 个 double，各 1 字节标记 + （标记 ≥2 时）raw double。
         let mut pt = [0.0f64; 3];
         for k in 0..3 {
