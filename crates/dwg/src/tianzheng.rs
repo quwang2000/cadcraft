@@ -549,6 +549,49 @@ mod native {
         eprintln!("后 @{}", br.position_in_bits());
     }
 
+    /// 从真正天正格式（V9）的 main 流读位置点（WCS 坐标，3 个 double）。
+    ///
+    /// 位置点在 main 流的「字段容器」之后（不在 text 流加密字符串里），由 `TDReadPoint3d`
+    /// （filer `readPoint3d` vtable 0x1a8）读。编码 = **1 字节标记 + raw double(64bit 位流)**：
+    /// 标记 `0→0.0, 1→1.0, 0x40→1.0, <0(最高位1)→0.0, 否则(≥2)→raw double`。
+    ///
+    /// 标注文字（TCH_TEXT）位置点 = 模型空间 WCS 坐标；说明文字（TCH_MTEXT 多行正文）位置点
+    /// 恒 (0,0,0)（其 WCS 坐标在布局体系，静态不可得）。
+    pub fn extract_position_v9(raw_data: &[u8]) -> Option<(f64, f64, f64)> {
+        use acadrust::io::dwg::dwg_stream_readers::bit_reader::DwgBitReader;
+        use acadrust::io::dwg::DwgVersion;
+        use acadrust::types::DxfVersion;
+        let mut br = DwgBitReader::new(raw_data.to_vec(), DwgVersion::AC24, DxfVersion::AC1032);
+        // 字段容器：字段数 BL + 逐字段（类型 RC + 值按 DataType case）。
+        let count = br.read_bit_long();
+        for _ in 0..count {
+            let ty = br.read_raw_char();
+            match ty {
+                0 => { br.read_bit(); }
+                1 | 2 => { br.read_raw_char(); }
+                3 => { br.read_raw_char(); }
+                4 => { br.read_bit_short(); }
+                5 => { br.read_bit_short(); }
+                6 => { br.read_bit_long(); }
+                200..=210 => { br.read_bit_double(); }
+                _ => {} // default：不写 main 流值
+            }
+        }
+        // 位置点：3 个 double，各 1 字节标记 + （标记 ≥2 时）raw double。
+        let mut pt = [0.0f64; 3];
+        for k in 0..3 {
+            let tag = br.read_raw_char();
+            pt[k] = match tag {
+                0 => 0.0,
+                1 => 1.0,
+                0x40 => 1.0,
+                t if t >= 0x80 => 0.0, // 最高位 1（负标记）→ 0.0
+                _ => br.read_raw_double(),
+            };
+        }
+        Some((pt[0], pt[1], pt[2]))
+    }
+
     /// 临时诊断：精确解析 type 38 的完整字段（position/normal/direction/text/char_count/height）。
     pub fn dump_type38_detail(graphic_data: &[u8]) {
         use acadrust::entities::ProxyGraphics;
@@ -1377,7 +1420,7 @@ mod native {
 }
 
 #[cfg(not(no_dwg_bridge))]
-pub use native::{decode_coord_mm, decrypt_field, decrypt_field_auto, decrypt_field_v8, decrypt_field_v9, decrypt_str_auto, decrypt_v9_str, dump_main_stream, dump_raw_payload, dump_records, dump_type38_detail, dump_version, encode_coord_mm, encode_field, encode_text_strings, encode_text_strings_with_bits, encode_wall_segments, encrypt_field_v9, encrypt_v9_str, extract_arrow_tips, extract_circles, extract_polys, extract_text_entities, extract_text_stream, extract_text_v9, extract_wall_segments, format_double_v9, graphic_records, parse_text_strings, parse_tianzheng_fields, parse_tianzheng_fields_v9, read_tianzheng, replace_text_stream, set_segment_strings, translate_coord_strings, update_tianzheng_field_strings, TianzhengEntity, TianzhengFields, TianzhengText};
+pub use native::{decode_coord_mm, decrypt_field, decrypt_field_auto, decrypt_field_v8, decrypt_field_v9, decrypt_str_auto, decrypt_v9_str, dump_main_stream, dump_raw_payload, dump_records, dump_type38_detail, dump_version, encode_coord_mm, encode_field, encode_text_strings, encode_text_strings_with_bits, encode_wall_segments, encrypt_field_v9, encrypt_v9_str, extract_arrow_tips, extract_circles, extract_polys, extract_position_v9, extract_text_entities, extract_text_stream, extract_text_v9, extract_wall_segments, format_double_v9, graphic_records, parse_text_strings, parse_tianzheng_fields, parse_tianzheng_fields_v9, read_tianzheng, replace_text_stream, set_segment_strings, translate_coord_strings, update_tianzheng_field_strings, TianzhengEntity, TianzhengFields, TianzhengText};
 
 #[cfg(test)]
 mod tests {
