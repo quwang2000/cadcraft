@@ -482,19 +482,19 @@ TDReadDouble(rotation, rdi+0x178) → TDReadItem(alignment) → TDReadItem(byte,
   `+0x08` double → `+0x10` double（这俩版本≤8 用 filer `readDouble` vtable 0x188 = **BD 位编码，
   占 main 流**，版本>13 才改走 text 流加密）→ TDbText 版本 byte → TDbText 字段版本 byte →
   位置点（readPoint3d）。`extract_position_v9` 已按此重写但仍未读对——bit offset 待精确定位。
-- **位置点不加密（纠正）+ 版本 20 重排（Frida 实测坐实）**：hook `TDReadPoint3d` 读参数确认
-  **版本=20**（≥17 走重排分支）、类型=42/43/39/37/0。版本≥17 时 `readPoint3d` 读入
-  (A,B,C) 后 `unpcklpd` 重排成目标 (C,A,B)——即**序列化顺序是 (Y,Z,X)，内存目标才是 (X,Y,Z)**。
-  `extract_position_v9` 需做此重排。
-- **readPoint3d 是标准 AcDbMemoryDwgFiler（不是天正加密的）**：hook 读 filer vtable[0x1a8]
-  得实际地址 = **acdb24.dll 的 `AcDbMemoryDwgFiler::readPoint3d`**（模块内偏移 0x712b0）。
-  它读 **bit 流**（`[rcx+0x14]`=bit_shift、`[rcx+0x10]`=buffer base、`[rcx+0x40]`=当前字节位置），
-  编码 = 1 字节标记（0→0.0、1/0x40→1.0、<0→0.0、否则 raw double）+ 8 字节 raw double（apply_shift）。
-  所以位置点**不加密**，就是 raw double（bit 流 + bit_shift）。之前「搜不到 raw double」是因为
-  bit_shift 导致 byte 非对齐 + bit offset 未算对，不是加密。
-- **待完成（只剩一步）**：hook `AcDbMemoryDwgFiler::readPoint3d`（acdb24.dll+0x712b0）读
-  `[rcx+0x40]` 当前字节位置 + `[rcx+0x14]` bit_shift，得位置点的精确 bit offset，即可让
-  `extract_position_v9` 正确解析（脚本 frida_bitpos3.py 已写好，差用户重新打开图纸触发一次）。
+- **位置点加密了（纠正「不加密」误判）+ 版本 20 重排**：hook `TDReadPoint3d` 读参数确认
+  **版本=20**（≥17 重排 (Y,Z,X)→(X,Y,Z)）。但位置点的**明文 double 字节**（110890.36 =
+  `295c8fc2a512fb40`、17554.10 = `666666668624d140` 等）在 raw_data 里**搜不到**（byte 对齐
+  + bit 暴力 + ×2^36/×2^39 四种搜法均无命中）——说明 raw_data（acadrust raw_dwg_data）里的
+  位置点是**加密的**。
+- **readPoint3d 读的是「解密后 buffer」**：readPoint3d = acdb24.dll `AcDbMemoryDwgFiler::readPoint3d`
+  （偏移 0x712b0），它读 `[rcx+0x38]` 的 buffer（`[rcx+0x40]`=当前字节位置、`[rcx+0x10]`=bit_shift），
+  编码 = 1 字节标记 + raw double（apply_shift）。但**这个 buffer 是 DWG reader 解密后的 main 流**，
+  不是 raw_data 原文——「readPoint3d 是标准函数」≠「位置点不加密」。加密发生在 main 流写入
+  阶段（对应 `writePoint3d` vtable 0x1b0），是 main 流自己的加密（非 text 流 Base-26）。
+- **待完成**：hook readPoint3d 读「解密后 buffer」明文字节（`[rcx+0x38]`+`[rcx+0x40]` 处），
+  对比「解密前 raw_data」对应字节，反推 main 流加密算法（脚本 frida_buf2.py 已写好，差用户
+  重新打开图纸触发一次）。
 
 ### 12.5 viewport 变换死路 + 软指针关联对象
 
