@@ -509,3 +509,76 @@ TDReadDouble(rotation, rdi+0x178) → TDReadItem(alignment) → TDReadItem(byte,
 文字精确 WCS 坐标静态逆向已到头。唯一可靠手段 = Frida 读 `TDbText` 渲染时 `GetCenter`
 （RVA 0x7d540）返回（this+0x140）。`TDbText` 默认不触发渲染（REGEN/缩放只渲染
 TDbSheet/符号类），需用户在天正里**点选文字**触发 viewportDraw 才能读到。
+
+## 13. 文字定位机制（对齐码 + Layout2Wcs 坐标变换，合并 REA 报告）
+
+> 本节合并自另一份 REA 逆向报告（对象 sys25x64/tch_kernal.arx，imageBase 0x1c000000，
+> 按字节手解 x86-64）。**补上了文字「错位」的两个根本原因**：对齐码平移 + Layout2Wcs 坐标
+> 换算。字段偏移与本节前文（sys24 Frida 实测）**有 8 字节系统性差异**，需核实，先并记两版。
+
+### 13.1 字段表（两版并记）
+
+| 字段 | REA 报告(sys25) | Frida 实测(sys24) | 语义 |
+|---|---|---|---|
+| 文字内容 | +0x148 | +0x150 | `TWCString` |
+| 锚点 X/Y/Z | +0x150/+0x158/+0x160 | +0x158/+0x160/+0x168 | `TADSGePoint3d` |
+| 字高 | +0x168 | +0x170 | double |
+| 旋转角 | +0x170 | +0x178 | double（度） |
+| 宽度因子 | +0x178 | — | 从 AcDbText 移植 |
+| 对齐码 | +0x180 | +0x188 | int32，0..14 |
+| 页宽(仅多行) | +0x198 | — | double |
+| 行距(仅多行) | +0x1a0 | — | double |
+
+> 两版差 8 字节，方向一致（报告的偏移 = sys24 偏移 − 8）。可能 sys24/sys25 基类多一个成员，
+> 或其中一方手解有误。**渲染/回写代码以 sys24（用户实际环境）为准**。
+
+### 13.2 锚点不是文字起点 —— 对齐码机制（文字错位的根本原因）
+
+- 锚点（+0x150 三个 double）存的**不是文字起点，而是「对齐码所指的那个点」**——对齐码变了，
+  这个点的语义就变。默认对齐码 = **10**（构造函数 `mov dword [rbx+0x180], 0xa`）。
+- **渲染链**（单行/多行共用）：
+  ```
+  行基点 = 旋转矩阵(基准宽度 + 文字旋转角) × (锚点 + Align2Base 按对齐码的平移量)
+  ```
+  `TDbText::Align2Base @ 0x1c399000` / `Base2Align @ 0x1c399160` 互为逆运算；
+  `TGGiExplodeDrawBase::Align2Base @ 0x1c4d9860` 按对齐码做纯平移（13 分支 switch，
+  跳表 0x1c4d9a10，常量池 0x1c6ac940 = {0.5, 1.0, π/2, 2π}）；
+  `TADSGePoint3d::GetRotationMatrix @ 0x1c489e20` 生成 3×3 旋转矩阵。
+- **对齐码 0..14 → horz/vert 映射**（`GetTextAlignment @ 0x1c4d9f80` / `0x1c4da010`，无名字表，
+  编译期常量）：低字节 horz（0 左/1 中/2 右）、高字节 vert（1 下/2 中/3 上），打包 `0xVHH`。
+  例：0→0x300、7→0x101、10→0x001。
+- **工程含义**：`extract_text_v9` 现在只取锚点坐标（`fixed[0]`+`tail[1]÷2^39`）当文字位置，
+  但**没做对齐码平移**——这就是文字「看似坐标对、渲染仍错位」的根因。要正确渲染，需读
+  对齐码（+0x180 sys25 / +0x188 sys24）并按 Align2Base 平移。
+
+### 13.3 Layout2Wcs / Wcs2Layout 是坐标变换（纠正旧结论）
+
+- 旧记忆「Layout2Wcs 不是坐标变换、是布局类型 GUID 编码」**只对了一半**——`Layout2Wcs`
+  有**两个重载**：查 GUID 表那个（0x1c49ff30）确实是编码；但真正的**坐标换算重载**
+  `TEntityBase::Layout2Wcs @ 0x1c49dd20` / `Wcs2Layout @ 0x1c4a16a0` 做布局↔WCS 坐标系换算。
+- **绘制前先走 `Layout2Wcs` 换算坐标系，再走 `Align2Base → GetRotationMatrix → Base2Align`**。
+  这就是「布局坐标（fixed[0]+tail÷2^39）→ 模型空间 WCS」缺失的那一环。
+
+### 13.4 多行文字排版（页宽/行距/行数）
+
+- `TDbMText::GetTextLines @ 0x1c39ead0` 算行数：页宽（+0x198）×`GetWallHeight` 或本身、
+  行距（+0x1a0）、字高共同决定换行（`0x0a` 强制断行；超宽时标点/空格允许悬挂）。
+- **区域高度** = `n·字高 + (n−1)·行距`（`GetExtents @ 0x1c39d260`）；宽度 = 页宽。
+- **逐行下移**：第 1 行基线 = 锚点 + polar(ang−π/2, 字高)；第 n 行 = 第 n−1 行 + (字高+行距)。
+- **两个编辑夹点**（`subGetGripPoints @ 0x1c3a6970`）：夹点 1 = 锚点（左上角）；夹点 2 =
+  `acutPolar(锚点, Layout2Wcs(旋转), 页宽)`（右上角，沿旋转方向走一个页宽）。左夹点拖拽平移，
+  右夹点拖拽改页宽（`sqrt(dx²+dy²)` 归一化）。
+
+### 13.5 序列化（印证 12.4 节，偏移并记）
+
+`TDbText::dwgOutFields @ 0x1c3a6270`（sys25）：`TDbEntity::dwgOutFields → TDWriteString(内容)
+→ TDWritePoint3d(锚点) → TDWriteItem(字高) → TDWriteItem(旋转) → TDWriteItem(对齐)`。
+`TDWritePoint3d` 走 `AcDbDwgFiler` 虚接口 `+0x1b0` 的 `writePoint3d`（非裸写 double），与
+12.4 节 `readPoint3d`（vtable 0x1a8）对称。`TDbMText::dwgInFields @ 0x1c3a5e20` 先调
+`TDbText::dwgInFields @ 0x1c3a5f10` 再读页宽/行距。
+
+### 13.6 后续方向
+
+`extract_text_v9` 要正确渲染，需补两块：① 读对齐码并做 Align2Base 平移；② 用
+`Layout2Wcs`（0x1c49dd20 sys25）把布局坐标换算到 WCS。这两块 + 12.4 节的「位置点 bit offset
+精确值」三者齐了，天正文字定位才算闭环。
