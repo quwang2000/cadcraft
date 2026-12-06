@@ -575,6 +575,11 @@ mod native {
         let _d10 = br.read_bit_double();
         let _ver_text = br.read_byte();
         let _ver_field = br.read_byte();
+        // 位置点由 AcDbDwgCopyFiler::readPoint3d 读，是**字节流**（byte 对齐：1 字节标记 +
+        // 8 字节 raw double，mov rax,[r8] 直接读字节），而前面的字段是 bit 流（bit_shift）。
+        // 故读位置点前先对齐到 byte 边界（bit_shift 清零）。
+        let pos = br.position_in_bits();
+        br.set_position_in_bits((pos + 7) & !7);
         // 位置点：3 个 double，各 1 字节标记 + （标记 ≥2 时）raw double。
         let mut pt = [0.0f64; 3];
         for k in 0..3 {

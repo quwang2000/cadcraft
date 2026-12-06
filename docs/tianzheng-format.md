@@ -482,9 +482,15 @@ TDReadDouble(rotation, rdi+0x178) → TDReadItem(alignment) → TDReadItem(byte,
   `+0x08` double → `+0x10` double（这俩版本≤8 用 filer `readDouble` vtable 0x188 = **BD 位编码，
   占 main 流**，版本>13 才改走 text 流加密）→ TDbText 版本 byte → TDbText 字段版本 byte →
   位置点（readPoint3d）。`extract_position_v9` 已按此重写但仍未读对——bit offset 待精确定位。
-- **待精确定位**：位置点在 main 流的精确 bit offset 与 readPoint3d 编码（1 字节标记 + raw
-  double 的具体规则），需 hook TDReadPoint3d 读 filer 的 bit position 或反汇编 acdb24.dll 的
-  readPoint3d。
+- **readPoint3d 是字节流（关键错位根源）**：反汇编 `AcDbDwgCopyFiler::readPoint3d`
+  （acdb24.dll）确认——`movzx edx, byte [rax]` 读 1 字节标记（0→0.0、1→1.0、否则
+  `mov rax,[r8]` 读 8 字节 raw double），filer 的字节指针在 `[rcx+0x28]`、结束在 `[rcx+0x20]`。
+  即位置点是 **byte 对齐的字节流**，而前面字段（type_code/版本/double）是 **bit 流**
+  （MSB-first + bit_shift）。`extract_position_v9` 用 acadrust `DwgBitReader`（纯 bit 流）读，
+  需要先对齐到 byte 边界——已加对齐但仍未读对（26BD6 出现 -9945.87 接近合理值但其余乱码）。
+- **待精确定位（唯一可靠手段）**：hook `TDReadPoint3d`(0x4adec0) onEnter，读 filer 的字节
+  指针 `[filer+0x28]` 与 raw_data 起始指针，直接得位置点的 byte offset。需用户重新打开图纸
+  触发一次即可定死，之后 `extract_position_v9` 就能正确解析。
 
 ### 12.5 viewport 变换死路 + 软指针关联对象
 
