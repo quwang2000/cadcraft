@@ -471,10 +471,20 @@ TDReadDouble(rotation, rdi+0x178) → TDReadItem(alignment) → TDReadItem(byte,
   确实恒 0），325 个非零是标注文字。
 - **位置点在 main 流**（不在 text 流）：`tail[1]` 大数 ÷2^39 是**别的字段**（不是位置点，
   位置点值 40645.72 与 tail[1] 大数 329.2 量级不同）。601c09bc「位置点=WCS=main流，1 字节标记
-  + raw double」方向对，`extract_position_v9` 只是漏了 raw_data 开头的 type_code 前缀导致错位。
-- **待精确定位**：位置点在 main 流的 bit offset（type_code + 版本 byte ×2 之后）与编码
-  （raw double + bit shift 或加密），需继续逆 TDReadItem(Point3d) 实际函数或 Frida 读 filer
-  bit position。
+  + raw double」方向对。
+- **TDReadPoint3d 反汇编（sys24 RVA 0x4adec0）坐实**：`cmp ecx,0x11` 分版本——<17 直接
+  `jmp [filer+0x1a8]`（readPoint3d 读 main 流）；≥17 先清零栈点再 `call [filer+0x1a8]`，
+  读 3 个 double 后 `unpcklpd` 重排 (x,y,z)→(z,x,y) 写目标。**位置点恒走 main 流**。
+- **TDReadDouble 反汇编（sys24 RVA 0x4ad4a0）对比**：`cmp ecx,0x10` 分版本——<16 直接
+  `call [filer+0x188]`（readDouble 读 main 流 BD）；≥16 走 `call [filer+0xc0]`（readString 读
+  text 流加密）。所以 **height/rotation（版本≥16）在 text 流，位置点始终在 main 流**。
+- **版本 3 的 main 流结构**（TEntityBase::DwgInFields `al≤8` 分支）：type_code → 版本 byte →
+  `+0x08` double → `+0x10` double（这俩版本≤8 用 filer `readDouble` vtable 0x188 = **BD 位编码，
+  占 main 流**，版本>13 才改走 text 流加密）→ TDbText 版本 byte → TDbText 字段版本 byte →
+  位置点（readPoint3d）。`extract_position_v9` 已按此重写但仍未读对——bit offset 待精确定位。
+- **待精确定位**：位置点在 main 流的精确 bit offset 与 readPoint3d 编码（1 字节标记 + raw
+  double 的具体规则），需 hook TDReadPoint3d 读 filer 的 bit position 或反汇编 acdb24.dll 的
+  readPoint3d。
 
 ### 12.5 viewport 变换死路 + 软指针关联对象
 
