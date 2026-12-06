@@ -482,17 +482,19 @@ TDReadDouble(rotation, rdi+0x178) → TDReadItem(alignment) → TDReadItem(byte,
   `+0x08` double → `+0x10` double（这俩版本≤8 用 filer `readDouble` vtable 0x188 = **BD 位编码，
   占 main 流**，版本>13 才改走 text 流加密）→ TDbText 版本 byte → TDbText 字段版本 byte →
   位置点（readPoint3d）。`extract_position_v9` 已按此重写但仍未读对——bit offset 待精确定位。
-- **位置点加密 + 版本 20 重排（Frida 实测坐实）**：hook `TDReadPoint3d` 读参数确认
+- **位置点不加密（纠正）+ 版本 20 重排（Frida 实测坐实）**：hook `TDReadPoint3d` 读参数确认
   **版本=20**（≥17 走重排分支）、类型=42/43/39/37/0。版本≥17 时 `readPoint3d` 读入
   (A,B,C) 后 `unpcklpd` 重排成目标 (C,A,B)——即**序列化顺序是 (Y,Z,X)，内存目标才是 (X,Y,Z)**。
   `extract_position_v9` 需做此重排。
-- **位置点是加密的**（关键）：`readPoint3d`（filer vtable 0x1a8）是**天正加密 filer 的方法**，
-  读 raw_data 的加密字节、解密后才是 WCS。证据：位置点 WCS（110890.36 等）在 raw_data 里
-  搜不到 raw double 字节（byte 对齐 + bit 暴力 + 重排三种搜法都无命中）。所以
-  `extract_position_v9` 用 acadrust `DwgBitReader`（明文 bit 流）读位置点**方向就错了**——
-  需先逆加密 filer 的 `readPoint3d` 解密算法（Base-26？），或让天正写明文。
-- **待完成**：hook `TDReadPoint3d` 读 filer vtable[0x1a8]（readPoint3d 实际地址）并反汇编，
-  确定位置点解密算法。需用户重新打开图纸触发一次。
+- **readPoint3d 是标准 AcDbMemoryDwgFiler（不是天正加密的）**：hook 读 filer vtable[0x1a8]
+  得实际地址 = **acdb24.dll 的 `AcDbMemoryDwgFiler::readPoint3d`**（模块内偏移 0x712b0）。
+  它读 **bit 流**（`[rcx+0x14]`=bit_shift、`[rcx+0x10]`=buffer base、`[rcx+0x40]`=当前字节位置），
+  编码 = 1 字节标记（0→0.0、1/0x40→1.0、<0→0.0、否则 raw double）+ 8 字节 raw double（apply_shift）。
+  所以位置点**不加密**，就是 raw double（bit 流 + bit_shift）。之前「搜不到 raw double」是因为
+  bit_shift 导致 byte 非对齐 + bit offset 未算对，不是加密。
+- **待完成（只剩一步）**：hook `AcDbMemoryDwgFiler::readPoint3d`（acdb24.dll+0x712b0）读
+  `[rcx+0x40]` 当前字节位置 + `[rcx+0x14]` bit_shift，得位置点的精确 bit offset，即可让
+  `extract_position_v9` 正确解析（脚本 frida_bitpos3.py 已写好，差用户重新打开图纸触发一次）。
 
 ### 12.5 viewport 变换死路 + 软指针关联对象
 
