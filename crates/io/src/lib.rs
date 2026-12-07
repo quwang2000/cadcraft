@@ -573,6 +573,8 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         Ok(e) => e,
         Err(_) => return,
     };
+    // 天正「当前比例」（出图比例 1:N 的 N，存 TCH_DBCONFIG 对象），字高 = 图纸单位 × 该比例。
+    let pscale = cadcraft_dwg::tianzheng::read_dbconfig_pscale(dwg_bytes).unwrap_or(100.0);
     for e in entities {
         let fields = cadcraft_dwg::tianzheng::extract_text_stream(&e.raw_data, e.handle_bits)
             .map(|text| {
@@ -603,13 +605,15 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         let polys = cadcraft_dwg::tianzheng::extract_polys(&e.graphic_data);
         // 尺寸标注箭头尖端（类型 6 零长度点）。
         let arrow_tips = cadcraft_dwg::tianzheng::extract_arrow_tips(&e.graphic_data);
-        // 天正文字（标注/轴号/标高等，类型 38 图元）。
+        // 天正文字（标注/轴号/标高等，类型 38 图元）。type 38 的 height 已是 mm，不再乘比例。
+        let mut from_type38 = true;
         let mut texts: Vec<cadcraft_doc::TianzhengText> = cadcraft_dwg::tianzheng::extract_text_entities(&e.graphic_data)
             .into_iter()
             .map(|t| cadcraft_doc::TianzhengText { x: t.x, y: t.y, text: t.text, height: t.height, width_factor: t.width_factor, rotation: t.rotation })
             .collect();
         // 真正格式（graphic_data 无 type 38）：文字在 text 流（内容 named_fields + 坐标 fixed），补提取。
         if texts.is_empty() {
+            from_type38 = false;
             texts = cadcraft_dwg::tianzheng::extract_text_v9(&e.raw_data, e.handle_bits, &e.dxf_class)
                 .into_iter()
                 .map(|t| cadcraft_doc::TianzhengText { x: t.x, y: t.y, text: t.text, height: t.height, width_factor: t.width_factor, rotation: t.rotation })
@@ -620,6 +624,11 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         for t in &mut texts {
             if t.height <= 0.0 {
                 t.height = inherit;
+            }
+            // 字段流（V9）的 height 是「图纸单位」，×当前比例(pscale) 才是 mm（3.5×100=350mm）。
+            // type 38 报存文字的 height 已是 mm，不乘。
+            if !from_type38 {
+                t.height *= pscale;
             }
         }
         let graphic_data = (!e.graphic_data.is_empty()).then(|| e.graphic_data.clone());

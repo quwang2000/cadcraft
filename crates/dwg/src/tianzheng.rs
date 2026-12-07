@@ -217,6 +217,39 @@ mod native {
         Ok(entities)
     }
 
+    /// 读天正「当前比例」（出图比例 1:N 的 N，即图元比例），存 TCH_DBCONFIG 对象里。
+    ///
+    /// TDbConfig::dwgInFields 序列化：type_code → AcDbObject 基类字段 → 版本 byte →
+    /// PScale(+0x20, double) → 当前层高(+0x28) → …。PScale 是「版本 byte 之后第一个 double」，
+    /// 值通常 100.0（1:100）/50.0（1:50）/36.0 等常见比例；其字节 offset 因 handle_bits 而异，
+    /// 故不硬编码 offset，改为扫描「接近常见比例集合的 float64」取第一个。
+    pub fn read_dbconfig_pscale(bytes: &[u8]) -> Option<f64> {
+        use std::io::Cursor;
+        use acadrust::objects::ObjectType;
+        let outcome = acadrust::DwgReader::from_stream_with_options(
+            Cursor::new(bytes),
+            acadrust::DwgReadOptions::failsafe(),
+        )
+        .read_with_stats()
+        .ok()?;
+        const COMMON: [f64; 12] = [100.0, 50.0, 36.0, 20.0, 150.0, 200.0, 300.0, 500.0, 1000.0, 1500.0, 2000.0, 2500.0];
+        for o in outcome.document.objects.values() {
+            let ObjectType::Unknown { type_name, raw_dwg_data: Some(data), .. } = o else {
+                continue;
+            };
+            if type_name != "TCH_DBCONFIG" {
+                continue;
+            }
+            for off in 0..data.len().saturating_sub(8) {
+                let v = f64::from_le_bytes(data[off..off + 8].try_into().ok()?);
+                if COMMON.iter().any(|s| (v - s).abs() < 0.01) {
+                    return Some(v);
+                }
+            }
+        }
+        None
+    }
+
     /// 从 proxy graphics 提取墙的几何线段（类型 6 图元）。
     ///
     /// 真实生产图纸（XML 自描述）的墙几何在 proxy graphics 的类型 6 图元里，每个图元是墙的
@@ -1429,7 +1462,7 @@ mod native {
 }
 
 #[cfg(not(no_dwg_bridge))]
-pub use native::{decode_coord_mm, decrypt_field, decrypt_field_auto, decrypt_field_v8, decrypt_field_v9, decrypt_str_auto, decrypt_v9_str, dump_main_stream, dump_raw_payload, dump_records, dump_type38_detail, dump_version, encode_coord_mm, encode_field, encode_text_strings, encode_text_strings_with_bits, encode_wall_segments, encrypt_field_v9, encrypt_v9_str, extract_arrow_tips, extract_circles, extract_polys, extract_position_v9, extract_text_entities, extract_text_stream, extract_text_v9, extract_wall_segments, format_double_v9, graphic_records, parse_text_strings, parse_tianzheng_fields, parse_tianzheng_fields_v9, read_tianzheng, replace_text_stream, set_segment_strings, translate_coord_strings, update_tianzheng_field_strings, TianzhengEntity, TianzhengFields, TianzhengText};
+pub use native::{decode_coord_mm, decrypt_field, decrypt_field_auto, decrypt_field_v8, decrypt_field_v9, decrypt_str_auto, decrypt_v9_str, dump_main_stream, dump_raw_payload, dump_records, dump_type38_detail, dump_version, encode_coord_mm, encode_field, encode_text_strings, encode_text_strings_with_bits, encode_wall_segments, encrypt_field_v9, encrypt_v9_str, extract_arrow_tips, extract_circles, extract_polys, extract_position_v9, extract_text_entities, extract_text_stream, extract_text_v9, extract_wall_segments, format_double_v9, graphic_records, parse_text_strings, parse_tianzheng_fields, parse_tianzheng_fields_v9, read_dbconfig_pscale, read_tianzheng, replace_text_stream, set_segment_strings, translate_coord_strings, update_tianzheng_field_strings, TianzhengEntity, TianzhengFields, TianzhengText};
 
 #[cfg(test)]
 mod tests {

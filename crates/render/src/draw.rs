@@ -305,9 +305,8 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                     let text = cadcraft_doc::Text {
                         insert: cadcraft_geom::Vec3::new(tx.x, tx.y, 0.0),
                         align_pt,
-                        // 天正 height 单位待定：×100 文字巨大，说明 height 读出来可能是 mm（如 350）
-                        // 而非图纸单位（3.5）。图元比例是运行时动态值，来源待逆。此处暂恢复 ×36 基线。
-                        height: tx.height * 36.0,
+                        // 字高已在 attach_tianzheng 里 × 天正「当前比例」(pscale) 得到 mm，此处直接用。
+                        height: tx.height,
                         value: tx.text.clone(),
                         rotation: tx.rotation,
                         width_factor: tx.width_factor,
