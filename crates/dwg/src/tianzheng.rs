@@ -96,6 +96,10 @@ mod native {
         pub width_factor: f64,
         /// 旋转角（弧度，逆时针为正）。
         pub rotation: f64,
+        /// 对齐码（0..14，打包 0xVHH：低字节 horz 0左/1中/2右，高字节 vert 1下/2中/3上）。
+        pub alignment: u8,
+        /// 行距（图纸单位，TDbMText +0x1a0；0 表示无/单行）。
+        pub line_spacing: f64,
     }
 
     /// 真正天正格式（V9）text 流解析结果：GUID + 加密固定字段（解密）+ 命名字段容器。
@@ -529,7 +533,7 @@ mod native {
                     }
                     pos += 8;
                 }
-                out.push(TianzhengText { x, y, text, height, width_factor, rotation });
+                out.push(TianzhengText { x, y, text, height, width_factor, rotation, alignment: 10, line_spacing: 0.0 });
             }
         }
         out
@@ -1248,6 +1252,8 @@ mod native {
                     height: 213.0,
                     width_factor: 1.0,
                     rotation: 0.0,
+                    alignment: 10,
+                    line_spacing: 0.0,
                 });
                 idx += 1;
             }
@@ -1281,7 +1287,7 @@ mod native {
             "TCH_TEXT" | "cn:TDbText" | "TCH_MTEXT" | "cn:TDbMText"
             | "TCH_COMPOSING" | "TCH_MULTILEADER" | "TCH_ELEVATION"
             | "TCH_DRAWINGINDEX" | "TCH_INDEXPOINTER" | "TCH_ARROW" | "TCH_RADIUSDIM");
-        let (height, rotation) = if is_tdbtext {
+        let (height, rotation, alignment, line_spacing) = if is_tdbtext {
             let h = f
                 .tail_fields
                 .get(1)
@@ -1297,10 +1303,22 @@ mod native {
                 .filter(|d| d.abs() < 360.0)
                 .unwrap_or(0.0)
                 .to_radians();
-            (h, r)
+            // 对齐码 tail[3]（byte，0..14 打包 0xVHH），默认 10（0x001=右下？实为 0..14 枚举）。
+            let a = f
+                .tail_fields
+                .get(3)
+                .and_then(|s| s.parse::<u8>().ok())
+                .unwrap_or(10);
+            // 行距 tail[5]（TDbMText +0x1a0，图纸单位），单行 TDbText 无。
+            let ls = if matches!(dxf_class, "TCH_MTEXT" | "cn:TDbMText") {
+                f.tail_fields.get(5).and_then(|s| s.parse::<f64>().ok()).unwrap_or(0.0)
+            } else {
+                0.0
+            };
+            (h, r, a, ls)
         } else {
             // 其他类（TDbSheet 门窗表等）tail 布局不同，用默认值。
-            (213.0, 0.0)
+            (213.0, 0.0, 10, 0.0)
         };
         vec![TianzhengText {
             x,
@@ -1309,6 +1327,8 @@ mod native {
             height,
             width_factor: 1.0,
             rotation,
+            alignment,
+            line_spacing,
         }]
     }
 

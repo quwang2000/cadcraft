@@ -88,6 +88,10 @@ pub struct TianzhengText {
     pub width_factor: f64,
     /// 旋转角（弧度，逆时针为正）。
     pub rotation: f64,
+    /// 对齐码（0..14，打包 0xVHH：低字节 horz 0左/1中/2右，高字节 vert 1下/2中/3上）。
+    pub alignment: u8,
+    /// 行距（图纸单位，TDbMText +0x1a0；0 表示无/单行）。
+    pub line_spacing: f64,
 }
 
 /// 天正（Tangent）自定义实体，从 DWG 解析出的字段。

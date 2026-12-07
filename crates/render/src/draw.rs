@@ -296,12 +296,12 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
             // 尺寸标注）左对齐、position 即基线（偏离尺寸线的距离由 position 决定）。
             if b.opts.text {
                 for tx in &t.texts {
-                    let vertical = (tx.rotation.abs() - std::f64::consts::FRAC_PI_2).abs() < 0.01;
-                    let (align_pt, halign, valign) = if vertical {
-                        (None, cadcraft_doc::HAlign::Left, cadcraft_doc::VAlign::Middle)
-                    } else {
-                        (Some(cadcraft_geom::Vec3::new(tx.x + tx.height / 2.0, tx.y + tx.height / 2.0, 0.0)), cadcraft_doc::HAlign::Center, cadcraft_doc::VAlign::Middle)
-                    };
+                    // 对齐码 → horz/vert（低字节 horz 0左/1中/2右，高字节 vert 1下/2中/3上）。
+                    let horz = tx.alignment & 0x0f;
+                    let vert = tx.alignment >> 4;
+                    let halign = match horz { 0 => cadcraft_doc::HAlign::Left, 2 => cadcraft_doc::HAlign::Right, _ => cadcraft_doc::HAlign::Center };
+                    let valign = match vert { 1 => cadcraft_doc::VAlign::Bottom, 2 => cadcraft_doc::VAlign::Middle, 3 => cadcraft_doc::VAlign::Top, _ => cadcraft_doc::VAlign::Middle };
+                    let align_pt = Some(cadcraft_geom::Vec3::new(tx.x + tx.height / 2.0, tx.y + tx.height / 2.0, 0.0));
                     let text = cadcraft_doc::Text {
                         insert: cadcraft_geom::Vec3::new(tx.x, tx.y, 0.0),
                         align_pt,

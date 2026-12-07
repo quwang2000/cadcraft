@@ -609,14 +609,14 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         let mut from_type38 = true;
         let mut texts: Vec<cadcraft_doc::TianzhengText> = cadcraft_dwg::tianzheng::extract_text_entities(&e.graphic_data)
             .into_iter()
-            .map(|t| cadcraft_doc::TianzhengText { x: t.x, y: t.y, text: t.text, height: t.height, width_factor: t.width_factor, rotation: t.rotation })
+            .map(|t| cadcraft_doc::TianzhengText { x: t.x, y: t.y, text: t.text, height: t.height, width_factor: t.width_factor, rotation: t.rotation, alignment: t.alignment, line_spacing: t.line_spacing })
             .collect();
         // 真正格式（graphic_data 无 type 38）：文字在 text 流（内容 named_fields + 坐标 fixed），补提取。
         if texts.is_empty() {
             from_type38 = false;
             texts = cadcraft_dwg::tianzheng::extract_text_v9(&e.raw_data, e.handle_bits, &e.dxf_class)
                 .into_iter()
-                .map(|t| cadcraft_doc::TianzhengText { x: t.x, y: t.y, text: t.text, height: t.height, width_factor: t.width_factor, rotation: t.rotation })
+                .map(|t| cadcraft_doc::TianzhengText { x: t.x, y: t.y, text: t.text, height: t.height, width_factor: t.width_factor, rotation: t.rotation, alignment: t.alignment, line_spacing: t.line_spacing })
                 .collect();
         }
         // 上标/下标文字（height=0 表示继承主文字）继承同实体主文字高度，否则渲染为 0 不可见。
@@ -625,13 +625,14 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
             if t.height <= 0.0 {
                 t.height = inherit;
             }
-            // 字段流（V9）的 height 是「图纸单位」，×当前比例(pscale) 才是 mm（3.5×100=350mm）。
+            // 字段流（V9）的 height/行距 是「图纸单位」，×当前比例(pscale) 才是 mm。
             // type 38 报存文字的 height 已是 mm，不乘。
             if !from_type38 {
                 t.height *= pscale;
+                t.line_spacing *= pscale;
             }
         }
-        // 特殊符号替换（^1~^9 → U+E000~U+E008）+ 多行拆分（\r\n → 逐行，y 递减一个字高）。
+        // 特殊符号替换（^1~^9 → U+E000~U+E008）+ 多行拆分（\r\n → 逐行，y 递减 行距）。
         let mut expanded: Vec<cadcraft_doc::TianzhengText> = Vec::new();
         for t in texts {
             let text = cadcraft_dwg::tianzheng::replace_tianzheng_symbols(&t.text);
@@ -640,6 +641,7 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                 expanded.push(cadcraft_doc::TianzhengText { text, ..t });
             } else {
                 let mut y = t.y;
+                let step = t.height + t.line_spacing;
                 for line in lines {
                     expanded.push(cadcraft_doc::TianzhengText {
                         x: t.x,
@@ -648,8 +650,10 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                         height: t.height,
                         width_factor: t.width_factor,
                         rotation: t.rotation,
+                        alignment: t.alignment,
+                        line_spacing: t.line_spacing,
                     });
-                    y -= t.height;
+                    y -= step;
                 }
             }
         }
