@@ -572,18 +572,37 @@ mod native {
         let _tc = br.read_object_type();
         let _ver_entity = br.read_byte();
         // +0x08/+0x10 double 在 main 流（filer readDouble vtable 0x188 = BD 位编码，占 main
-        // 流 bit；版本>13 才改走 text 流加密 TDReadDouble）。
+        // 流 bit；版本>13 才改走 text 流加密 TDReadDouble）。实测这俩是 0.0 占位（各 66bit）。
         let _d08 = br.read_bit_double();
         let _d10 = br.read_bit_double();
-        let _ver_text = br.read_byte();
-        let _ver_field = br.read_byte();
-        // 位置点由 AcDbMemoryDwgFiler::readPoint3d 读，每个 double 用 **BD 位编码**
-        // （2bit 前缀：00→raw double、01→1.0、10→0.0、11→0.0），即 acadrust 的
-        // read_bit_double。版本≥17 时序列化顺序是 (Y,Z,X)，重排成内存 (X,Y,Z)=(C,A,B)。
-        let a = br.read_bit_double(); // Y
-        let b = br.read_bit_double(); // Z
-        let c = br.read_bit_double(); // X
-        Some((c, a, b))
+        let _ver_text = br.read_byte(); // TDbText 版本（=4）
+        let _flag = br.read_byte();     // byte 标志（软指针列表标志，=0x3a）
+        // 之后是「变长 xdata/软指针列表」（AcDbEntity::dwgInFields 的字段，因实体而异，
+        // 26BDB 实测 25bit），然后是「字段版本 byte（=20）」再「位置点」。
+        // 变长字段无固定长度，用「扫描找字段版本=20」跳过：字段版本是固定值 20（V9）。
+        let base = br.position_in_bits();
+        for off in 0..128 {
+            br.set_position_in_bits(base + off);
+            let v = br.read_byte();
+            if v != 20 {
+                continue;
+            }
+            // 字段版本 20 之后读位置点（BD 位编码 ×3，版本≥17 序列化顺序 (Y,Z,X)，
+            // 重排成内存 (X,Y,Z)=(C,A,B)）。用坐标合理性排除误判（WCS mm，几百米内）。
+            let a = br.read_bit_double(); // Y
+            let b = br.read_bit_double(); // Z
+            let c = br.read_bit_double(); // X
+            let (x, y, z) = (c, a, b);
+            // 标注文字位置点 X/Y 非零（WCS mm，几百米内）；说明文字位置点恒 (0,0,0) 不序列化，
+            // 返回 None 让调用方用 Y=0 近似（见 extract_text_v9）。
+            if x.is_finite() && y.is_finite() && z.is_finite()
+                && (x != 0.0 || y != 0.0)
+                && x.abs() < 1e7 && y.abs() < 1e7 && z.abs() < 1e6
+            {
+                return Some((x, y, z));
+            }
+        }
+        None
     }
 
     /// 临时诊断：精确解析 type 38 的完整字段（position/normal/direction/text/char_count/height）。
