@@ -250,6 +250,41 @@ mod native {
         None
     }
 
+    /// 天正特殊符号替换：`^1`~`^9`（及等价 `%%150`~`%%158`）→ TGGj 字体字形 U+E000~U+E008。
+    /// （GetTextParts 里 CString::Replace 的映射，仅字体==TGGj 时执行。）其余控制码（^U 上标、
+    /// ^D 下标、^L 下划线等）暂保留原样。
+    pub fn replace_tianzheng_symbols(text: &str) -> String {
+        let mut out = String::with_capacity(text.len());
+        let chars: Vec<char> = text.chars().collect();
+        let mut i = 0;
+        while i < chars.len() {
+            if chars[i] == '^' && i + 1 < chars.len() {
+                let next = chars[i + 1];
+                if let Some(d) = next.to_digit(10).filter(|d| (1..=9).contains(d)) {
+                    if let Some(c) = char::from_u32(0xE000 + d - 1) {
+                        out.push(c);
+                        i += 2;
+                        continue;
+                    }
+                }
+                // 也处理 %%15x 形式（AutoCAD 码）
+                if next == '%' && i + 5 < chars.len() && &chars[i + 2..i + 4] == &['1', '5'] {
+                    let d = chars[i + 4].to_digit(10).filter(|d| (0..=8).contains(d));
+                    if let Some(d) = d {
+                        if let Some(c) = char::from_u32(0xE000 + d) {
+                            out.push(c);
+                            i += 5;
+                            continue;
+                        }
+                    }
+                }
+            }
+            out.push(chars[i]);
+            i += 1;
+        }
+        out
+    }
+
     /// 从 proxy graphics 提取墙的几何线段（类型 6 图元）。
     ///
     /// 真实生产图纸（XML 自描述）的墙几何在 proxy graphics 的类型 6 图元里，每个图元是墙的
@@ -1462,7 +1497,7 @@ mod native {
 }
 
 #[cfg(not(no_dwg_bridge))]
-pub use native::{decode_coord_mm, decrypt_field, decrypt_field_auto, decrypt_field_v8, decrypt_field_v9, decrypt_str_auto, decrypt_v9_str, dump_main_stream, dump_raw_payload, dump_records, dump_type38_detail, dump_version, encode_coord_mm, encode_field, encode_text_strings, encode_text_strings_with_bits, encode_wall_segments, encrypt_field_v9, encrypt_v9_str, extract_arrow_tips, extract_circles, extract_polys, extract_position_v9, extract_text_entities, extract_text_stream, extract_text_v9, extract_wall_segments, format_double_v9, graphic_records, parse_text_strings, parse_tianzheng_fields, parse_tianzheng_fields_v9, read_dbconfig_pscale, read_tianzheng, replace_text_stream, set_segment_strings, translate_coord_strings, update_tianzheng_field_strings, TianzhengEntity, TianzhengFields, TianzhengText};
+pub use native::{decode_coord_mm, decrypt_field, decrypt_field_auto, decrypt_field_v8, decrypt_field_v9, decrypt_str_auto, decrypt_v9_str, dump_main_stream, dump_raw_payload, dump_records, dump_type38_detail, dump_version, encode_coord_mm, encode_field, encode_text_strings, encode_text_strings_with_bits, encode_wall_segments, encrypt_field_v9, encrypt_v9_str, extract_arrow_tips, extract_circles, extract_polys, extract_position_v9, extract_text_entities, extract_text_stream, extract_text_v9, extract_wall_segments, format_double_v9, graphic_records, parse_text_strings, parse_tianzheng_fields, parse_tianzheng_fields_v9, read_dbconfig_pscale, read_tianzheng, replace_text_stream, replace_tianzheng_symbols, set_segment_strings, translate_coord_strings, update_tianzheng_field_strings, TianzhengEntity, TianzhengFields, TianzhengText};
 
 #[cfg(test)]
 mod tests {

@@ -631,6 +631,29 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                 t.height *= pscale;
             }
         }
+        // 特殊符号替换（^1~^9 → U+E000~U+E008）+ 多行拆分（\r\n → 逐行，y 递减一个字高）。
+        let mut expanded: Vec<cadcraft_doc::TianzhengText> = Vec::new();
+        for t in texts {
+            let text = cadcraft_dwg::tianzheng::replace_tianzheng_symbols(&t.text);
+            let lines: Vec<&str> = text.split('\n').map(|s| s.trim_end_matches('\r')).collect();
+            if lines.len() <= 1 {
+                expanded.push(cadcraft_doc::TianzhengText { text, ..t });
+            } else {
+                let mut y = t.y;
+                for line in lines {
+                    expanded.push(cadcraft_doc::TianzhengText {
+                        x: t.x,
+                        y,
+                        text: line.to_string(),
+                        height: t.height,
+                        width_factor: t.width_factor,
+                        rotation: t.rotation,
+                    });
+                    y -= t.height;
+                }
+            }
+        }
+        let texts = expanded;
         let graphic_data = (!e.graphic_data.is_empty()).then(|| e.graphic_data.clone());
         let handle = cadcraft_doc::Handle(e.handle);
         let class_name = e.dxf_class.clone();
