@@ -31,6 +31,6 @@ def main():
         else: log(str(msg))
     script.on('message', on_msg)
     script.load()
-    time.sleep(150)
+    time.sleep(180)
     log("=== done ===")
 main()
