@@ -582,3 +582,59 @@ TDbSheet/符号类），需用户在天正里**点选文字**触发 viewportDraw
 `extract_text_v9` 要正确渲染，需补两块：① 读对齐码并做 Align2Base 平移；② 用
 `Layout2Wcs`（0x1c49dd20 sys25）把布局坐标换算到 WCS。这两块 + 12.4 节的「位置点 bit offset
 精确值」三者齐了，天正文字定位才算闭环。
+
+## 第 14 节：文字内容 + 特殊符号 + 符号类实体字段结构（2026-12-07 静态反汇编定论）
+
+> 函数地址以 sys24（用户实际 AutoCAD 2022，image base 0x1c000000）为准。「版本>15 走
+> TDWriteItem@TgDataEncrypt 加密(text流)」是符号类字段序列化的共性。
+
+### 14.1 文字内容 + 特殊符号 + 控制码（TDbText/TDbMText）
+
+- **this 偏移基准**：`ExplodeOrDraw2d@TDbText`=0x1c39c850，**this = TDbText_base + 0x18**
+  （入口 `rcx-=0x18`，后续 GetCenter/Align2Base/GetTextParts 全传 `this-0x18`）。
+  故 Frida 读 this+0x158 = TDbText_base+0x170 = **height（字高）**。
+- **内容字段 = TDbText_base + 0x150 = TACString**（`GetTextParts@TDbText`=0x1c3a09e0，
+  `??BTACString@@QEAAPEADXZ` 取 ANSI 字符串）。样式ID = +0x180。
+- **特殊符号**（GetTextParts 里 CString::Replace，仅字体==TGGj 时）：
+  `^1~^9` ↔ `%%150~%%158` → **U+E000~U+E008**（9 字形）。
+- **格式控制码**（`TTextParser::GetNext`=0x1c39f360，'^' 前缀成对 strstr 找结束）：
+  `^L`/`^U`→status3、`^C`→status7、`^X`→status9、`^S`→status10、普通`^X`→status6、
+  普通文字→status8、换行→status5。
+
+### 14.2 符号类基类 TDbSymbWithText（10 类共享）
+
+dwgOutFields=0x1c385e10，字段写入 sub_1c385e44，序列化顺序：
++0x150 样式ID(硬指针) → +0x158 height(double) → +0x160 rotation(double) →
++0x168 关联对象(硬指针) → +0x170 alignment(ushort)。
+
+### 14.3 符号子类字段（内容=TACString、几何=TGGePoly2D/TEdgeCompData、位置=Point2d/3）
+
+| 子类 | 文字 TACString | 几何 | 位置 |
+|---|---|---|---|
+| 做法引注 Composing | +0x1b0 | +0x1b8大数÷2^36 + 0x180/0x198 Point2d | — |
+| 引注 MultiLeader | +0x1f0/+0x1f8 | +0x1a0 TEdgeCompData(折线) | +0x240/+0x258 Point3d |
+| 标高 Elevation | +0x198 | +0x180 Point2d | +0x1c0/+0x1e8 Point2d |
+| 箭头 Arrow | +0x210/+0x250 | +0x180 TGGePoly2D | +0x218/+0x258 Point3d |
+| 坐标 Coord | +0x200 | +0x180/0x198/0x1b0/0x1e0 Point2d | — |
+| 图纸索引 DrawingIndex | +0x1a8/0x1b0/0x1c8 | +0x178 Point2d | +0x1c0 硬指针 |
+| 索引指针 IndexPointer | +0x1d8/0x1e0/0x1c8/0x1d0 + 列表 | +0x280 TGGePoly2D | — |
+| 修改 Modi | +0x220 + 8×TACString | +0x178 TGGePoly2D | +0x228 Point3d |
+| 剖面 Section | +0x218/0x280 | +0x180 TEdgeCompData(界线) | +0x220/0x238/0x250/0x268 Point2d |
+
+### 14.4 尺寸标注 TDbDimension2 + 表格 TDbSheet
+
+- **尺寸标注**（dwgOutFields=0x1c28f480，字段写入 sub_1c28f4b4）：
+  +0x150 Point3d、+0x168 double半径、+0x170 double缩放、+0x178/+0x180 double角度(IsAngular)、
+  +0x188 硬指针样式、+0x190 TEdgeCompData尺寸界线点、+0x1d0 TEdgeCompData尺寸线(标志&2)、
+  **+0x220 TEdgeCompData尺寸文字(ushort+TACString,标志&4)**、+0x210 软指针(IsBind)、
+  +0x260 TEdgeCompData关联点(IsAssociate)。
+- **表格**（dwgOutFields=0x1c2b67f0，字段写入 sub_1c2b6821）：
+  +0x150 TGridStyle、+0x188/+0x1a0/+0x1b8 TDividerStyle×3、+0x1d0 TSheetTitle、
+  +0x258 列列表、+0x298 行列表、+0x2d8 合并列表、+0x318 TGridCell数组(列×行,每个0x50B)、
+  +0x330 Point3d表位置、+0x320/+0x348 double、+0x328/+0x350 byte。
+
+### 14.5 共性规律（加速后续逆向）
+
+- 所有符号类 dwgOutFields 都「函数头调基类 → 截断在首间接调用 → 字段写入在 sub_<addr+0x34>」。
+- 版本>15 全部走 TDWriteItem@TgDataEncrypt(加密 text流)，类型 r8=this+0x120 字节。
+- 文字内容一律 TACString 经 TDWriteString(明文) 写 text 流；几何 TGGePoly2D 用 WritePoly2D。
