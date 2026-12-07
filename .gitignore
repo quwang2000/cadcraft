@@ -28,3 +28,7 @@
 /craft-i18n
 /craft-fonts
 __pycache__/
+
+# 天正渲染输出 + 字体目录（本机资源，不入库）
+/Fonts/
+/渲染输出/
