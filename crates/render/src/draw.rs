@@ -305,7 +305,10 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                     let text = cadcraft_doc::Text {
                         insert: cadcraft_geom::Vec3::new(tx.x, tx.y, 0.0),
                         align_pt,
-                        height: tx.height,
+                        // 天正 height 是「图纸单位」，×图元比例 才是 mm。图元比例是运行时动态值
+                        // （ExplodeOrDraw2d 的 this+0x8，Frida 实测=100），序列化字段里没有，
+                        // 来源待 Frida 逆向。此处暂时 ×100（1:100 图纸的常态值）。
+                        height: tx.height * 100.0,
                         value: tx.text.clone(),
                         rotation: tx.rotation,
                         width_factor: tx.width_factor,

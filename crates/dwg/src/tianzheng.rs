@@ -1207,7 +1207,8 @@ mod native {
         };
         // TDbText 系列（单行 TCH_TEXT/cn:TDbText + 多行 TCH_MTEXT/cn:TDbMText）的 tail 前
         // 5 字段同构：[样式ID, height, rotation, alignment, byte]。字高是「图纸单位」，
-        // ×36 才是 mm（实测报存格式 213mm 对应 tail[1]=5.948）。rotation 是「度」。
+        // 渲染时 × 注释比例(CANNOSCALE factor，动态值) 才是 mm，不在此处硬编码。
+        // rotation 是「度」，此处转弧度。
         let is_tdbtext = matches!(dxf_class,
             "TCH_TEXT" | "cn:TDbText" | "TCH_MTEXT" | "cn:TDbMText"
             | "TCH_COMPOSING" | "TCH_MULTILEADER" | "TCH_ELEVATION"
@@ -1218,8 +1219,7 @@ mod native {
                 .get(1)
                 .and_then(|s| s.parse::<f64>().ok())
                 .filter(|h| (0.1..1000.0).contains(h))
-                .unwrap_or(3.5)
-                * 36.0;
+                .unwrap_or(3.5);
             // rotation 是「度」（实测 tail[2] 值 0.008..0.809，几乎水平；报存格式 type38
             // 用弧度 atan2 呈现 0°/90°），故转弧度：× π/180。
             let r = f
