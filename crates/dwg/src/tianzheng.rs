@@ -571,24 +571,19 @@ mod native {
         // 编码 = 1 字节标记 + raw double。height/rotation/样式ID/内容等加密字段在 text 流。
         let _tc = br.read_object_type();
         let _ver_entity = br.read_byte();
-        // +0x08/+0x10 double 在 text 流（fixed[1]/fixed[2] 是加密字段，不占 main 流 bit）。
+        // +0x08/+0x10 double 在 main 流（filer readDouble vtable 0x188 = BD 位编码，占 main
+        // 流 bit；版本>13 才改走 text 流加密 TDReadDouble）。
+        let _d08 = br.read_bit_double();
+        let _d10 = br.read_bit_double();
         let _ver_text = br.read_byte();
         let _ver_field = br.read_byte();
-        // 位置点由 AcDbMemoryDwgFiler::readPoint3d（acdb24.dll）读，是 **bit 流**（bit_shift，
-        // 不需要 byte 对齐）：1 字节标记 + （标记≥2 时）8 字节 raw double。版本≥17 时序列化
-        // 顺序是 (Y,Z,X)，重排成内存 (X,Y,Z) = (C,A,B)。
-        let mut abc = [0.0f64; 3];
-        for k in 0..3 {
-            let tag = br.read_raw_char();
-            abc[k] = match tag {
-                0 => 0.0,
-                1 => 1.0,
-                0x40 => 1.0,
-                t if t >= 0x80 => 0.0, // 最高位 1（负标记）→ 0.0
-                _ => br.read_raw_double(),
-            };
-        }
-        Some((abc[2], abc[0], abc[1]))
+        // 位置点由 AcDbMemoryDwgFiler::readPoint3d 读，每个 double 用 **BD 位编码**
+        // （2bit 前缀：00→raw double、01→1.0、10→0.0、11→0.0），即 acadrust 的
+        // read_bit_double。版本≥17 时序列化顺序是 (Y,Z,X)，重排成内存 (X,Y,Z)=(C,A,B)。
+        let a = br.read_bit_double(); // Y
+        let b = br.read_bit_double(); // Z
+        let c = br.read_bit_double(); // X
+        Some((c, a, b))
     }
 
     /// 临时诊断：精确解析 type 38 的完整字段（position/normal/direction/text/char_count/height）。
