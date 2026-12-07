@@ -1196,19 +1196,15 @@ mod native {
         else {
             return Vec::new();
         };
-        let Some(x) = f.fixed_fields.get(0).and_then(|s| s.parse::<f64>().ok()) else {
-            return Vec::new();
+        // 位置点：用 extract_position_v9 从 main 流读 WCS 坐标（标注文字是模型空间 WCS，
+        // 不加密 BD 编码 + 版本20重排）。说明文字位置点恒 (0,0,0)（Y 在布局体系），退回
+        // fixed[0] + Y=0 近似。
+        let (x, y) = if let Some((px, py, _)) = extract_position_v9(raw_data) {
+            (px, py)
+        } else {
+            let fx = f.fixed_fields.get(0).and_then(|s| s.parse::<f64>().ok()).unwrap_or(0.0);
+            (fx, 0.0)
         };
-        // Y 坐标：标注文字（尺寸/门窗/标高/编号等）与符号类（做法引注/引注/标高/索引，TDbSymbWithText
-        // 系）的 tail 第一个坐标大数（>1e14）= Y mm × 2^39（报存格式实测，÷2^39 得图框内 Y 0.2~18m）。
-        // 说明文字（多行正文）的 tail 无大数（tail[1] 是小值 height），Y 在布局体系，用 0 近似。
-        let y = f
-            .tail_fields
-            .iter()
-            .filter_map(|s| s.parse::<f64>().ok())
-            .find(|v| v.abs() > 1e14)
-            .map(|v| v / 549_755_813_888.0) // 2^39
-            .unwrap_or(0.0);
         // TDbText 系列（单行 TCH_TEXT/cn:TDbText + 多行 TCH_MTEXT/cn:TDbMText）的 tail 前
         // 5 字段同构：[样式ID, height, rotation, alignment, byte]。字高是「图纸单位」，
         // ×36 才是 mm（实测报存格式 213mm 对应 tail[1]=5.948）。rotation 是「度」。
