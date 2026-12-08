@@ -158,19 +158,8 @@ pub(crate) fn shape(t: &ShxText, s: &str, height: f64, width_factor: f64, obliqu
             let c = if rtl { bidi::mirror(c) } else { c };
             let x0 = pen.x;
             match pick(t, c).and_then(|(f, n)| Some((f, f.glyph(n, t.vertical)?))) {
-                Some((_f, g)) => {
-                    // 字形实际高（maxy-miny）归一化：above 值(主字体48/大字体96)≠实际字形高
-                    // (英文字母36/中文110)，用 above 缩放会导致中文大英文小。
-                    let mut gy0 = f64::INFINITY;
-                    let mut gy1 = f64::NEG_INFINITY;
-                    for st in &g.strokes {
-                        for p in st {
-                            gy0 = gy0.min(p.y);
-                            gy1 = gy1.max(p.y);
-                        }
-                    }
-                    let gh = (gy1 - gy0).max(1.0);
-                    let k = h / gh;
+                Some((f, g)) => {
+                    let k = h / f.units_per_height();
                     let place = |p: Vec2| Vec2::new(pen.x + p.x * k * wf + p.y * k * shear, pen.y + p.y * k);
                     for st in &g.strokes {
                         let pts: Vec<Vec2> = st.iter().map(|p| place(*p)).collect();
@@ -215,18 +204,7 @@ pub(crate) fn width(t: &ShxText, s: &str, height: f64, width_factor: f64) -> f64
         .into_iter()
         .filter(|(c, _, _)| !bidi::is_format_control(*c))
         .map(|(c, _, _)| match pick(t, c).and_then(|(f, n)| Some((f, f.glyph(n, false)?))) {
-            Some((_f, g)) => {
-                let mut gy0 = f64::INFINITY;
-                let mut gy1 = f64::NEG_INFINITY;
-                for st in &g.strokes {
-                    for p in st {
-                        gy0 = gy0.min(p.y);
-                        gy1 = gy1.max(p.y);
-                    }
-                }
-                let gh = (gy1 - gy0).max(1.0);
-                g.advance.x * h / gh * wf
-            }
+            Some((f, g)) => g.advance.x * h / f.units_per_height() * wf,
             None => crate::stroke_advance(c, h, wf),
         })
         .sum::<f64>()
