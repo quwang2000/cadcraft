@@ -575,6 +575,8 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
     };
     // 天正「当前比例」（出图比例 1:N 的 N，存 TCH_DBCONFIG 对象），字高 = 图纸单位 × 该比例。
     let pscale = cadcraft_dwg::tianzheng::read_dbconfig_pscale(dwg_bytes).unwrap_or(100.0);
+    // STYLE 表（样式ID handle → 字体名 + 字高比例），用于天正文字字体映射。
+    let text_styles = cadcraft_dwg::tianzheng::read_text_styles(dwg_bytes);
     for e in entities {
         let fields = cadcraft_dwg::tianzheng::extract_text_stream(&e.raw_data, e.handle_bits)
             .map(|text| {
@@ -609,14 +611,21 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         let mut from_type38 = true;
         let mut texts: Vec<cadcraft_doc::TianzhengText> = cadcraft_dwg::tianzheng::extract_text_entities(&e.graphic_data)
             .into_iter()
-            .map(|t| cadcraft_doc::TianzhengText { x: t.x, y: t.y, text: t.text, height: t.height, width_factor: t.width_factor, rotation: t.rotation, alignment: t.alignment, line_spacing: t.line_spacing })
+            .map(|t| cadcraft_doc::TianzhengText { x: t.x, y: t.y, text: t.text, height: t.height, width_factor: t.width_factor, rotation: t.rotation, alignment: t.alignment, line_spacing: t.line_spacing, font: String::new() })
             .collect();
         // 真正格式（graphic_data 无 type 38）：文字在 text 流（内容 named_fields + 坐标 fixed），补提取。
         if texts.is_empty() {
             from_type38 = false;
             texts = cadcraft_dwg::tianzheng::extract_text_v9(&e.raw_data, e.handle_bits, &e.dxf_class)
                 .into_iter()
-                .map(|t| cadcraft_doc::TianzhengText { x: t.x, y: t.y, text: t.text, height: t.height, width_factor: t.width_factor, rotation: t.rotation, alignment: t.alignment, line_spacing: t.line_spacing })
+                .map(|t| {
+                    // 字体映射：tail[0] 样式ID → STYLE 表样式名；字高比例（_TCH XData）乘到字高。
+                    let (style_name, hscale) = text_styles
+                        .get(&t.style_id)
+                        .map(|s| (s.name.clone(), s.height_scale))
+                        .unwrap_or_default();
+                    cadcraft_doc::TianzhengText { x: t.x, y: t.y, text: t.text, height: t.height * hscale, width_factor: t.width_factor, rotation: t.rotation, alignment: t.alignment, line_spacing: t.line_spacing, font: style_name }
+                })
                 .collect();
         }
         // 上标/下标文字（height=0 表示继承主文字）继承同实体主文字高度，否则渲染为 0 不可见。
@@ -652,6 +661,7 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                         rotation: t.rotation,
                         alignment: t.alignment,
                         line_spacing: t.line_spacing,
+                        font: t.font.clone(),
                     });
                     y -= step;
                 }

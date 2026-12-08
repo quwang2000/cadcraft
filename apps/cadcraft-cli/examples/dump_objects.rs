@@ -16,6 +16,14 @@ fn main() {
     .read_with_stats()
     .unwrap();
     let doc = &outcome.document;
+    println!("=== STYLE 表 _TCH XData（天正样式的字高/行距）===");
+    for style in doc.text_styles.iter() {
+        if let Some(xd) = doc.object_xdata.get(&style.handle) {
+            if let Some(rec) = xd.get_record("_TCH") {
+                println!("  STYLE {} {:X} _TCH values={:?}", style.name, style.handle.value(), rec.values);
+            }
+        }
+    }
 
     // 1. 对象类型统计
     let mut stat: std::collections::BTreeMap<String, usize> = Default::default();

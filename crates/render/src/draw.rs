@@ -311,7 +311,7 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                         rotation: tx.rotation,
                         width_factor: tx.width_factor,
                         oblique: 0.0,
-                        style: "Standard".into(),
+                        style: if tx.font.is_empty() { "Standard".into() } else { tx.font.clone() },
                         halign,
                         valign,
                         backwards: false,

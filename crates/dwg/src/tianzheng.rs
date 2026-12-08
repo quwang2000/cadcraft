@@ -100,6 +100,8 @@ mod native {
         pub alignment: u8,
         /// 行距（图纸单位，TDbMText +0x1a0；0 表示无/单行）。
         pub line_spacing: f64,
+        /// 样式ID（tail[0] handle，AcDbHardPointerId），用于字体映射（0=未读）。
+        pub style_id: u64,
     }
 
     /// 真正天正格式（V9）text 流解析结果：GUID + 加密固定字段（解密）+ 命名字段容器。
@@ -252,6 +254,54 @@ mod native {
             }
         }
         None
+    }
+
+    /// 天正 STYLE 表记录：字体名 + 字高比例（"_TCH" XData 的第一个 Real）。
+    #[derive(Debug, Clone, Default)]
+    pub struct TianzhengTextStyle {
+        /// 样式名（STYLE 表 name）。
+        pub name: String,
+        /// 主字体文件名（如 TGGj.shx / gbenor.shx）。
+        pub font: String,
+        /// 大字体文件名（如 HZTXT.shx，中文）。
+        pub big_font: String,
+        /// 字高比例（"_TCH" XData values[0]，标注样式如 _TCH_DIM=0.85，普通 HZ/HZTXT=1.0）。
+        pub height_scale: f64,
+    }
+
+    /// 读 STYLE 表（handle → 字体名 + 字高比例），用于天正文字字体映射（tail[0] 样式ID）。
+    /// 字体来自 acadrust `text_styles`（TextStyle.font_file/big_font_file），字高比例来自
+    /// `object_xdata[style.handle]` 的 "_TCH" XData（values[0]=Real 字高比例）。
+    pub fn read_text_styles(bytes: &[u8]) -> std::collections::HashMap<u64, TianzhengTextStyle> {
+        use std::collections::HashMap;
+        use std::io::Cursor;
+        use acadrust::xdata::XDataValue;
+        let Ok(outcome) = acadrust::DwgReader::from_stream_with_options(
+            Cursor::new(bytes),
+            acadrust::DwgReadOptions::failsafe(),
+        )
+        .read_with_stats()
+        else {
+            return HashMap::new();
+        };
+        let mut map = HashMap::new();
+        for style in outcome.document.text_styles.iter() {
+            let mut ts = TianzhengTextStyle {
+                name: style.name.clone(),
+                font: style.font_file.clone(),
+                big_font: style.big_font_file.clone(),
+                height_scale: 1.0,
+            };
+            if let Some(xd) = outcome.document.object_xdata.get(&style.handle) {
+                if let Some(rec) = xd.get_record("_TCH") {
+                    if let Some(XDataValue::Real(h)) = rec.values.first() {
+                        ts.height_scale = *h;
+                    }
+                }
+            }
+            map.insert(style.handle.value(), ts);
+        }
+        map
     }
 
     /// 天正特殊符号替换：`^1`~`^9`（及等价 `%%150`~`%%158`）→ TGGj 字体字形 U+E000~U+E008。
@@ -533,7 +583,7 @@ mod native {
                     }
                     pos += 8;
                 }
-                out.push(TianzhengText { x, y, text, height, width_factor, rotation, alignment: 10, line_spacing: 0.0 });
+                out.push(TianzhengText { x, y, text, height, width_factor, rotation, alignment: 10, line_spacing: 0.0, style_id: 0 });
             }
         }
         out
@@ -1264,6 +1314,7 @@ mod native {
                     rotation: 0.0,
                     alignment: 10,
                     line_spacing: 0.0,
+                    style_id: 0,
                 });
                 idx += 1;
             }
@@ -1336,6 +1387,8 @@ mod native {
             // 其他类（TDbRadiusDim 半径标注/尺寸标注等）tail 布局不同，用默认字高 2.13 图纸单位（×pscale=213mm）。
             (2.13, 0.0, 10, 0.0)
         };
+        // 样式ID = tail[0]（AcDbHardPointerId handle），用于字体映射。
+        let style_id = f.tail_fields.get(0).and_then(|s| s.parse::<u64>().ok()).unwrap_or(0);
         vec![TianzhengText {
             x,
             y,
@@ -1345,6 +1398,7 @@ mod native {
             rotation,
             alignment,
             line_spacing,
+            style_id,
         }]
     }
 
@@ -1533,7 +1587,7 @@ mod native {
 }
 
 #[cfg(not(no_dwg_bridge))]
-pub use native::{decode_coord_mm, decrypt_field, decrypt_field_auto, decrypt_field_v8, decrypt_field_v9, decrypt_str_auto, decrypt_v9_str, dump_main_stream, dump_raw_payload, dump_records, dump_type38_detail, dump_version, encode_coord_mm, encode_field, encode_text_strings, encode_text_strings_with_bits, encode_wall_segments, encrypt_field_v9, encrypt_v9_str, extract_arrow_tips, extract_circles, extract_polys, extract_position_v9, extract_text_entities, extract_text_stream, extract_text_v9, extract_wall_segments, format_double_v9, graphic_records, parse_text_strings, parse_tianzheng_fields, parse_tianzheng_fields_v9, read_dbconfig_pscale, read_tianzheng, replace_text_stream, replace_tianzheng_symbols, set_segment_strings, translate_coord_strings, update_tianzheng_field_strings, TianzhengEntity, TianzhengFields, TianzhengText};
+pub use native::{decode_coord_mm, decrypt_field, decrypt_field_auto, decrypt_field_v8, decrypt_field_v9, decrypt_str_auto, decrypt_v9_str, dump_main_stream, dump_raw_payload, dump_records, dump_type38_detail, dump_version, encode_coord_mm, encode_field, encode_text_strings, encode_text_strings_with_bits, encode_wall_segments, encrypt_field_v9, encrypt_v9_str, extract_arrow_tips, extract_circles, extract_polys, extract_position_v9, extract_text_entities, extract_text_stream, extract_text_v9, extract_wall_segments, format_double_v9, graphic_records, parse_text_strings, parse_tianzheng_fields, parse_tianzheng_fields_v9, read_dbconfig_pscale, read_text_styles, read_tianzheng, replace_text_stream, replace_tianzheng_symbols, set_segment_strings, translate_coord_strings, update_tianzheng_field_strings, TianzhengEntity, TianzhengFields, TianzhengText, TianzhengTextStyle};
 
 #[cfg(test)]
 mod tests {

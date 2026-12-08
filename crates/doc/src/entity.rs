@@ -92,6 +92,8 @@ pub struct TianzhengText {
     pub alignment: u8,
     /// 行距（图纸单位，TDbMText +0x1a0；0 表示无/单行）。
     pub line_spacing: f64,
+    /// 样式名（STYLE 表 name，如 _TCH_DIM/HZ/HZTXT）；空 = 用默认 Standard。
+    pub font: String,
 }
 
 /// 天正（Tangent）自定义实体，从 DWG 解析出的字段。
