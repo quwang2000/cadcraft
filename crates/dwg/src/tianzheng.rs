@@ -1234,9 +1234,16 @@ mod native {
             col_offsets.dedup_by(|a, b| (*a - *b).abs() < 0.001);
             let cols = col_offsets.len().min(6).max(1);
             // 表格字高 = TGridStyle+0x28（默认 3.0 图纸单位，构造函数 0x4008000000000000）。
-            // +0x20=行距因子（默认 0.4，实测 4.104），非字高。×pscale 在 attach 层做。
+            // 行距因子 = +0x20（默认 0.4，实测 4.104）；行距 = 因子 × 2.0（常量 0x1c6ad6a8）。
+            // 行高 = 字高 + 行距（CalculateRowHeight 逆向）。×pscale 在 attach 层做。
             let text_height = 3.0;
-            let row_h = text_height * 1.5; // 行距近似（TGridStyle 行距因子 +0x20 待读）
+            let line_factor = f
+                .tail_fields
+                .iter()
+                .filter_map(|s| s.parse::<f64>().ok())
+                .find(|v| (0.5..50.0).contains(v))
+                .unwrap_or(0.4);
+            let row_h = text_height + line_factor * 2.0;
             let mut texts = Vec::new();
             let mut idx = 0;
             for (n, _) in f
