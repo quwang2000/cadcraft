@@ -626,8 +626,8 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                 t.height = inherit;
             }
             // 字段流（V9）的 height/行距 是「图纸单位」，×当前比例(pscale) 才是 mm。
-            // type 38 报存文字的 height 已是 mm，不乘。
-            if !from_type38 {
+            // type 38 报存文字 与 TCH_SHEET 表格文字（height=213 已是 mm）不乘。
+            if !from_type38 && e.dxf_class != "TCH_SHEET" {
                 t.height *= pscale;
                 t.line_spacing *= pscale;
             }
