@@ -1233,7 +1233,15 @@ mod native {
             col_offsets.sort_by(|a, b| a.partial_cmp(b).unwrap());
             col_offsets.dedup_by(|a, b| (*a - *b).abs() < 0.001);
             let cols = col_offsets.len().min(6).max(1);
-            let row_h = 350.0; // 行距近似（表行高精确值在 tail 行高字段，待逆）
+            // 表格字高 = TGridStyle+0x20（tail 里第一个 0.5~50 的 double，图纸单位），
+            // 实测门窗表/砂浆表 = 4.104。×pscale 在 attach 层做。
+            let text_height = f
+                .tail_fields
+                .iter()
+                .filter_map(|s| s.parse::<f64>().ok())
+                .find(|v| (0.5..50.0).contains(v))
+                .unwrap_or(4.1);
+            let row_h = text_height * 1.5; // 行距近似（TGridStyle 行距因子 +0x28 待读）
             let mut texts = Vec::new();
             let mut idx = 0;
             for (n, _) in f
@@ -1249,7 +1257,7 @@ mod native {
                     x,
                     y,
                     text: n.clone(),
-                    height: 213.0,
+                    height: text_height,
                     width_factor: 1.0,
                     rotation: 0.0,
                     alignment: 10,
