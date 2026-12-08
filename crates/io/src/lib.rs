@@ -619,12 +619,13 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
             texts = cadcraft_dwg::tianzheng::extract_text_v9(&e.raw_data, e.handle_bits, &e.dxf_class)
                 .into_iter()
                 .map(|t| {
-                    // 字体映射：tail[0] 样式ID → STYLE 表样式名；字高比例（_TCH XData）乘到字高。
-                    let (style_name, hscale) = text_styles
+                    // 字体映射：tail[0] 样式ID → STYLE 表样式名；_TCH XData[0] 是宽高比(width_factor)，
+                    // 不是字高比例，乘进 width_factor。
+                    let (style_name, wscale) = text_styles
                         .get(&t.style_id)
                         .map(|s| (s.name.clone(), s.height_scale))
                         .unwrap_or_default();
-                    cadcraft_doc::TianzhengText { x: t.x, y: t.y, text: t.text, height: t.height * hscale, width_factor: t.width_factor, rotation: t.rotation, alignment: t.alignment, line_spacing: t.line_spacing, font: style_name }
+                    cadcraft_doc::TianzhengText { x: t.x, y: t.y, text: t.text, height: t.height, width_factor: t.width_factor * wscale, rotation: t.rotation, alignment: t.alignment, line_spacing: t.line_spacing, font: style_name }
                 })
                 .collect();
         }
