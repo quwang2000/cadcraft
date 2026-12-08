@@ -1270,14 +1270,19 @@ mod native {
             return texts;
         }
         // 内容 = 最后一个非空、非 T20 字段名的 named_field（T20xx 是字段容器字段名）。
-        // 组合体/引注（TDbSymbWithText 系）的 named_fields 是「字段名在前、内容在后」
-        // （如 TCH_MULTILEADER 的「线下文字页宽」→「磨砂玻璃」），取最后一个才是内容。
-        let Some((content, _)) = f
-            .named_fields
-            .iter()
-            .rev()
-            .find(|(n, _)| !n.is_empty() && !n.starts_with("T20"))
-        else {
+        // cn:TDb* 报存 proxy 的 named_fields 是 [(类名, 内容)]，内容在 value（类名是乱码）；
+        // TCH_* 字段流的 named_fields 是 [(内容, 空)]，内容在 name。
+        let content = f.named_fields.iter().rev().find_map(|(n, v)| {
+            if n.is_empty() || n.starts_with("T20") {
+                return None;
+            }
+            if dxf_class.starts_with("cn:TDb") && !v.is_empty() {
+                Some(v.clone())
+            } else {
+                Some(n.clone())
+            }
+        });
+        let Some(content) = content else {
             return Vec::new();
         };
         // 位置点：用 extract_position_v9 从 main 流读 WCS 坐标（标注文字是模型空间 WCS，
