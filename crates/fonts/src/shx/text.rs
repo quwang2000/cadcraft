@@ -159,10 +159,7 @@ pub(crate) fn shape(t: &ShxText, s: &str, height: f64, width_factor: f64, obliqu
             let x0 = pen.x;
             match pick(t, c).and_then(|(f, n)| Some((f, f.glyph(n, t.vertical)?))) {
                 Some((f, g)) => {
-                    // 主字体和大字体统一用主字体的 above（大字体是双字节字形，与主字体共用字高基线），
-                    // 否则主字体(如 TGGj above=48)与大字体(如 HZTXT above=8)各自缩放，中英文大小不一致。
-                    let up = t.main.as_deref().map_or(1.0, |m| m.units_per_height());
-                    let k = h / up;
+                    let k = h / f.units_per_height();
                     let place = |p: Vec2| Vec2::new(pen.x + p.x * k * wf + p.y * k * shear, pen.y + p.y * k);
                     for st in &g.strokes {
                         let pts: Vec<Vec2> = st.iter().map(|p| place(*p)).collect();
@@ -207,10 +204,7 @@ pub(crate) fn width(t: &ShxText, s: &str, height: f64, width_factor: f64) -> f64
         .into_iter()
         .filter(|(c, _, _)| !bidi::is_format_control(*c))
         .map(|(c, _, _)| match pick(t, c).and_then(|(f, n)| Some((f, f.glyph(n, false)?))) {
-            Some((_f, g)) => {
-                let up = t.main.as_deref().map_or(1.0, |m| m.units_per_height());
-                g.advance.x * h / up * wf
-            }
+            Some((f, g)) => g.advance.x * h / f.units_per_height() * wf,
             None => crate::stroke_advance(c, h, wf),
         })
         .sum::<f64>()
