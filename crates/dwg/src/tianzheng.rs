@@ -1294,7 +1294,8 @@ mod native {
         let is_tdbtext = matches!(dxf_class,
             "TCH_TEXT" | "cn:TDbText" | "TCH_MTEXT" | "cn:TDbMText"
             | "TCH_COMPOSING" | "TCH_MULTILEADER" | "TCH_ELEVATION"
-            | "TCH_DRAWINGINDEX" | "TCH_INDEXPOINTER" | "TCH_ARROW" | "TCH_RADIUSDIM");
+            | "TCH_DRAWINGINDEX" | "TCH_INDEXPOINTER" | "TCH_ARROW");
+        // TCH_RADIUSDIM(半径标注 R30/R35) tail=[样式ID?,844,大数] 结构不同，tail[1] 非 height，走 else。
         let (height, rotation, alignment, line_spacing) = if is_tdbtext {
             let h = f
                 .tail_fields
@@ -1325,8 +1326,8 @@ mod native {
             };
             (h, r, a, ls)
         } else {
-            // 其他类（TDbSheet 门窗表等）tail 布局不同，用默认值。
-            (213.0, 0.0, 10, 0.0)
+            // 其他类（TDbRadiusDim 半径标注/尺寸标注等）tail 布局不同，用默认字高 2.13 图纸单位（×pscale=213mm）。
+            (2.13, 0.0, 10, 0.0)
         };
         vec![TianzhengText {
             x,
