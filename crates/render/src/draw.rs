@@ -296,11 +296,14 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
             // 尺寸标注）左对齐、position 即基线（偏离尺寸线的距离由 position 决定）。
             if b.opts.text {
                 for tx in &t.texts {
-                    // 对齐码 → horz/vert（低字节 horz 0左/1中/2右，高字节 vert 1下/2中/3上）。
+                    // 对齐码 → horz/vert。天正对齐码是 int32 枚举（GetAlignment 读 +0x188，
+                    // GetShowExtents switch 10/11/12/14），不是「低字节 horz + 高字节 vert」打包。
+                    // tail[3] 实测 214/11/76 等（枚举值），默认 214 = 左对齐（多行文本默认左上）。
+                    // 枚举→对齐的精确映射待逆向，这里默认左对齐+顶部（避免把左对齐误判成居中）。
                     let horz = tx.alignment & 0x0f;
                     let vert = tx.alignment >> 4;
-                    let halign = match horz { 0 => cadcraft_doc::HAlign::Left, 2 => cadcraft_doc::HAlign::Right, _ => cadcraft_doc::HAlign::Center };
-                    let valign = match vert { 1 => cadcraft_doc::VAlign::Bottom, 2 => cadcraft_doc::VAlign::Middle, 3 => cadcraft_doc::VAlign::Top, _ => cadcraft_doc::VAlign::Middle };
+                    let halign = match horz { 0 => cadcraft_doc::HAlign::Left, 2 => cadcraft_doc::HAlign::Right, _ => cadcraft_doc::HAlign::Left };
+                    let valign = match vert { 1 => cadcraft_doc::VAlign::Bottom, 2 => cadcraft_doc::VAlign::Middle, 3 => cadcraft_doc::VAlign::Top, _ => cadcraft_doc::VAlign::Top };
                     let align_pt = Some(cadcraft_geom::Vec3::new(tx.x + tx.height / 2.0, tx.y + tx.height / 2.0, 0.0));
                     let text = cadcraft_doc::Text {
                         insert: cadcraft_geom::Vec3::new(tx.x, tx.y, 0.0),
