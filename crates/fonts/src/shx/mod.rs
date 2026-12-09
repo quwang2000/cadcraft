@@ -90,6 +90,9 @@ pub struct ShxFont {
     /// Whether a one-byte font holds Hebrew letters at their Windows-1255 / DOS 862 places,
     /// worked out on first use ([`ShxFont::hebrew_places`]).
     hebrew: std::sync::OnceLock<(bool, bool)>,
+    /// The glyph height of a representative character, used when `above` is 0 (some big fonts
+    /// leave it 0 and rely on the glyph height, e.g. the 1998 `gbcbig.shx`).
+    glyph_height: std::sync::OnceLock<f64>,
 }
 
 impl std::fmt::Debug for ShxFont {
@@ -134,9 +137,29 @@ impl ShxFont {
     pub fn is_dual(&self) -> bool {
         self.dual
     }
-    /// The units per text height: [`Self::above`], or 1 for a file without a font record.
+    /// The units per text height: [`Self::above`], or the glyph height of a representative
+    /// character when `above` is 0 (a big font that leaves `above` at 0, like the 1998
+    /// `gbcbig.shx`, draws its characters at their own glyph height).
     pub fn units_per_height(&self) -> f64 {
-        if self.above > 0.0 { self.above } else { 1.0 }
+        if self.above > 0.0 {
+            self.above
+        } else {
+            *self.glyph_height.get_or_init(|| {
+                // A Chinese big font: the height of `中` (0xD6D0), else the first shape's height.
+                let g = self
+                    .glyph(0xD6D0, false)
+                    .or_else(|| self.shape_numbers().into_iter().find_map(|n| self.glyph(n, false)));
+                let Some(g) = g else { return 1.0 };
+                let (mut y0, mut y1) = (f64::INFINITY, f64::NEG_INFINITY);
+                for st in &g.strokes {
+                    for p in st {
+                        y0 = y0.min(p.y);
+                        y1 = y1.max(p.y);
+                    }
+                }
+                (y1 - y0).max(1.0)
+            })
+        }
     }
     /// Big font escape ranges: `(first, last)` lead bytes.
     pub fn escape_ranges(&self) -> &[(u16, u16)] {

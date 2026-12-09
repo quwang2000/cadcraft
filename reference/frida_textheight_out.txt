@@ -1,0 +1,4 @@
+GetTextParts = 0xe109e0  base=0xa70000
+已 hook，等 180 秒。请在天正里点选含中英文的文字触发 GetTextParts
+=== done ===
+=== done ===

@@ -16,13 +16,18 @@ fn main() {
     .read_with_stats()
     .unwrap();
     let doc = &outcome.document;
-    println!("=== STYLE 表 _TCH XData（天正样式的字高/行距）===");
+    println!("=== STYLE 表（name/height/font/big_font/_TCH XData）===");
     for style in doc.text_styles.iter() {
-        if let Some(xd) = doc.object_xdata.get(&style.handle) {
-            if let Some(rec) = xd.get_record("_TCH") {
-                println!("  STYLE {} {:X} _TCH values={:?}", style.name, style.handle.value(), rec.values);
-            }
-        }
+        let xdata = doc
+            .object_xdata
+            .get(&style.handle)
+            .and_then(|xd| xd.get_record("_TCH"))
+            .map(|rec| format!("{:?}", rec.values))
+            .unwrap_or_default();
+        println!(
+            "  STYLE {} {:X} height={} font={:?} big={:?} _TCH={}",
+            style.name, style.handle.value(), style.height, style.font_file, style.big_font_file, xdata
+        );
     }
 
     // 1. 对象类型统计
