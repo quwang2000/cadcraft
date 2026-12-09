@@ -147,6 +147,25 @@ pub(crate) fn shape(t: &ShxText, s: &str, height: f64, width_factor: f64, obliqu
     let mut spans: Vec<(f64, f64, bool, bool)> = Vec::new();
     let mut pen = Vec2::ZERO;
     let mut max_x: f64 = 0.0;
+    // 主字体的「字高比例」= 主字形高('A')/主 above（如 36/48=0.75）。中英文统一按此比例缩放：
+    // 英文 0.75h 是 AutoCAD 正确值，中文也缩到 0.75h（字形实际高 × 主比例）。
+    let main_scale = t
+        .main
+        .as_deref()
+        .and_then(|m| m.glyph(0x41, false))
+        .map(|g| {
+            let (mut y0, mut y1) = (f64::INFINITY, f64::NEG_INFINITY);
+            for st in &g.strokes {
+                for p in st {
+                    y0 = y0.min(p.y);
+                    y1 = y1.max(p.y);
+                }
+            }
+            let mh = (y1 - y0).max(1.0);
+            let up = t.main.as_deref().map_or(1.0, |m| m.units_per_height());
+            mh / up
+        })
+        .unwrap_or(1.0);
     let runs = if t.vertical { vec![(0..logical.len(), false)] } else { bidi::visual_runs(&logical, None) };
     for (run, rtl) in runs {
         let order: Box<dyn Iterator<Item = usize>> = if rtl { Box::new(run.rev()) } else { Box::new(run) };
@@ -158,8 +177,17 @@ pub(crate) fn shape(t: &ShxText, s: &str, height: f64, width_factor: f64, obliqu
             let c = if rtl { bidi::mirror(c) } else { c };
             let x0 = pen.x;
             match pick(t, c).and_then(|(f, n)| Some((f, f.glyph(n, t.vertical)?))) {
-                Some((f, g)) => {
-                    let k = h / f.units_per_height();
+                Some((_f, g)) => {
+                    // 字形实际高归一化 × 主比例：让中英文字形都缩放到主字体的 0.75h。
+                    let (mut y0, mut y1) = (f64::INFINITY, f64::NEG_INFINITY);
+                    for st in &g.strokes {
+                        for p in st {
+                            y0 = y0.min(p.y);
+                            y1 = y1.max(p.y);
+                        }
+                    }
+                    let gh = (y1 - y0).max(1.0);
+                    let k = h * main_scale / gh;
                     let place = |p: Vec2| Vec2::new(pen.x + p.x * k * wf + p.y * k * shear, pen.y + p.y * k);
                     for st in &g.strokes {
                         let pts: Vec<Vec2> = st.iter().map(|p| place(*p)).collect();
@@ -200,11 +228,38 @@ pub(crate) fn width(t: &ShxText, s: &str, height: f64, width_factor: f64) -> f64
     }
     let h = if height.is_finite() && height > 0.0 { height } else { 1.0 };
     let wf = if width_factor.is_finite() && width_factor.abs() > 1e-6 { width_factor } else { 1.0 };
+    let ms = t
+        .main
+        .as_deref()
+        .and_then(|m| m.glyph(0x41, false))
+        .map(|g| {
+            let (mut y0, mut y1) = (f64::INFINITY, f64::NEG_INFINITY);
+            for st in &g.strokes {
+                for p in st {
+                    y0 = y0.min(p.y);
+                    y1 = y1.max(p.y);
+                }
+            }
+            let mh = (y1 - y0).max(1.0);
+            let up = t.main.as_deref().map_or(1.0, |m| m.units_per_height());
+            mh / up
+        })
+        .unwrap_or(1.0);
     crate::decode_controls(s)
         .into_iter()
         .filter(|(c, _, _)| !bidi::is_format_control(*c))
         .map(|(c, _, _)| match pick(t, c).and_then(|(f, n)| Some((f, f.glyph(n, false)?))) {
-            Some((f, g)) => g.advance.x * h / f.units_per_height() * wf,
+            Some((_f, g)) => {
+                let (mut y0, mut y1) = (f64::INFINITY, f64::NEG_INFINITY);
+                for st in &g.strokes {
+                    for p in st {
+                        y0 = y0.min(p.y);
+                        y1 = y1.max(p.y);
+                    }
+                }
+                let gh = (y1 - y0).max(1.0);
+                g.advance.x * h * ms / gh * wf
+            }
             None => crate::stroke_advance(c, h, wf),
         })
         .sum::<f64>()
