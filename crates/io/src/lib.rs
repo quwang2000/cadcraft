@@ -567,6 +567,34 @@ pub fn set_tianzheng_geometry(d: &mut Drawing, handle: cadcraft_doc::Handle, op:
     }
 }
 
+/// 把含上下标控制码（`^U`上标/`^L`下标）的单行天正文字拆成多个 `TianzhengText`：
+/// 上标/下标用 0.5 字高 + 基线偏移，x 位置按估算宽度累计（中文 1.0、英文/数字 0.6 字高）。
+fn expand_superscript(out: &mut Vec<cadcraft_doc::TianzhengText>, t: &cadcraft_doc::TianzhengText, text: &str) {
+    let parts = cadcraft_dwg::tianzheng::parse_superscript(text);
+    if parts.len() <= 1 {
+        out.push(cadcraft_doc::TianzhengText { text: text.to_string(), ..t.clone() });
+        return;
+    }
+    let mut x = t.x;
+    for (pt, scale, dy) in parts {
+        let h = t.height * scale;
+        let y = t.y + t.height * dy;
+        let w = pt.chars().map(|c| if c.is_ascii() { h * 0.6 } else { h }).sum::<f64>() * t.width_factor;
+        out.push(cadcraft_doc::TianzhengText {
+            x,
+            y,
+            text: pt,
+            height: h,
+            width_factor: t.width_factor,
+            rotation: t.rotation,
+            alignment: t.alignment,
+            line_spacing: t.line_spacing,
+            font: t.font.clone(),
+        });
+        x += w;
+    }
+}
+
 /// 打开 DWG 后，把天正自定义实体（`TCH_*`）从 `Unknown` 解析成 `Tianzheng` 实体（含字段名和值）。
 fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
     let entities = match cadcraft_dwg::tianzheng::read_tianzheng(dwg_bytes) {
@@ -643,18 +671,19 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                 t.line_spacing *= pscale;
             }
         }
-        // 特殊符号替换（^1~^9 → U+E000~U+E008）+ 多行拆分（\r\n → 逐行，y 递减 行距）。
+        // 特殊符号替换（^1~^9 → U+E000~U+E008）+ 多行拆分（\r\n → 逐行，y 递减 行距）
+        // + 上下标拆分（^U上标/^L下标 → 0.5 字高 + 基线偏移）。
         let mut expanded: Vec<cadcraft_doc::TianzhengText> = Vec::new();
         for t in texts {
             let text = cadcraft_dwg::tianzheng::replace_tianzheng_symbols(&t.text);
             let lines: Vec<&str> = text.split('\n').map(|s| s.trim_end_matches('\r')).collect();
             if lines.len() <= 1 {
-                expanded.push(cadcraft_doc::TianzhengText { text, ..t });
+                expand_superscript(&mut expanded, &t, &text);
             } else {
                 let mut y = t.y;
                 let step = t.height + t.line_spacing;
                 for line in lines {
-                    expanded.push(cadcraft_doc::TianzhengText {
+                    let lt = cadcraft_doc::TianzhengText {
                         x: t.x,
                         y,
                         text: line.to_string(),
@@ -664,7 +693,8 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                         alignment: t.alignment,
                         line_spacing: t.line_spacing,
                         font: t.font.clone(),
-                    });
+                    };
+                    expand_superscript(&mut expanded, &lt, line);
                     y -= step;
                 }
             }

@@ -360,6 +360,40 @@ mod native {
         out
     }
 
+    /// 天正上下标控制码解析：`^U`=上标、`^L`=下标（配对，TTextParser::GetNext 逆向）。
+    /// 返回分段 `(文字, 字高比例, 基线偏移比例)`：普通 `(1.0, 0.0)`、上标 `(0.5, +0.5)`、
+    /// 下标 `(0.5, -0.2)`。偏移比例相对主字高（上标上移半个字高、下标下移 0.2 字高）。
+    /// 未配对的控制码当作普通 `^` 字符保留。
+    pub fn parse_superscript(text: &str) -> Vec<(String, f64, f64)> {
+        let chars: Vec<char> = text.chars().collect();
+        let mut out: Vec<(String, f64, f64)> = Vec::new();
+        let mut cur = String::new();
+        let mut i = 0;
+        while i < chars.len() {
+            if chars[i] == '^' && i + 1 < chars.len() {
+                let c = chars[i + 1];
+                if (c == 'U' || c == 'L')
+                    && let Some(end) = (i + 2..chars.len()).find(|&j| chars[j] == '^' && j + 1 < chars.len() && chars[j + 1] == c)
+                {
+                    if !cur.is_empty() {
+                        out.push((std::mem::take(&mut cur), 1.0, 0.0));
+                    }
+                    let sub: String = chars[i + 2..end].iter().collect();
+                    let (scale, dy) = if c == 'U' { (0.5, 0.5) } else { (0.5, -0.2) };
+                    out.push((sub, scale, dy));
+                    i = end + 2;
+                    continue;
+                }
+            }
+            cur.push(chars[i]);
+            i += 1;
+        }
+        if !cur.is_empty() {
+            out.push((cur, 1.0, 0.0));
+        }
+        out
+    }
+
     /// 从 proxy graphics 提取墙的几何线段（类型 6 图元）。
     ///
     /// 真实生产图纸（XML 自描述）的墙几何在 proxy graphics 的类型 6 图元里，每个图元是墙的
@@ -1608,11 +1642,29 @@ mod native {
 }
 
 #[cfg(not(no_dwg_bridge))]
-pub use native::{decode_coord_mm, decrypt_field, decrypt_field_auto, decrypt_field_v8, decrypt_field_v9, decrypt_str_auto, decrypt_v9_str, dump_main_stream, dump_raw_payload, dump_records, dump_type38_detail, dump_version, encode_coord_mm, encode_field, encode_text_strings, encode_text_strings_with_bits, encode_wall_segments, encrypt_field_v9, encrypt_v9_str, extract_arrow_tips, extract_circles, extract_polys, extract_position_v9, extract_text_entities, extract_text_stream, extract_text_v9, extract_wall_segments, format_double_v9, graphic_records, parse_text_strings, parse_tianzheng_fields, parse_tianzheng_fields_v9, read_dbconfig_pscale, read_text_styles, read_tianzheng, replace_text_stream, replace_tianzheng_symbols, set_segment_strings, tianzheng_style_name, translate_coord_strings, update_tianzheng_field_strings, TianzhengEntity, TianzhengFields, TianzhengText, TianzhengTextStyle};
+pub use native::{decode_coord_mm, decrypt_field, decrypt_field_auto, decrypt_field_v8, decrypt_field_v9, decrypt_str_auto, decrypt_v9_str, dump_main_stream, dump_raw_payload, dump_records, dump_type38_detail, dump_version, encode_coord_mm, encode_field, encode_text_strings, encode_text_strings_with_bits, encode_wall_segments, encrypt_field_v9, encrypt_v9_str, extract_arrow_tips, extract_circles, extract_polys, extract_position_v9, extract_text_entities, extract_text_stream, extract_text_v9, extract_wall_segments, format_double_v9, graphic_records, parse_text_strings, parse_tianzheng_fields, parse_tianzheng_fields_v9, read_dbconfig_pscale, read_text_styles, read_tianzheng, parse_superscript, replace_text_stream, replace_tianzheng_symbols, set_segment_strings, tianzheng_style_name, translate_coord_strings, update_tianzheng_field_strings, TianzhengEntity, TianzhengFields, TianzhengText, TianzhengTextStyle};
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parses_superscript() {
+        // m^U2^U = m²（上标 2）
+        assert_eq!(
+            parse_superscript("m^U2^U"),
+            vec![("m".to_string(), 1.0, 0.0), ("2".to_string(), 0.5, 0.5)]
+        );
+        // 下标（^L）：X^L1^L
+        assert_eq!(
+            parse_superscript("X^L1^L"),
+            vec![("X".to_string(), 1.0, 0.0), ("1".to_string(), 0.5, -0.2)]
+        );
+        // 无上下标
+        assert_eq!(parse_superscript("金属附框"), vec![("金属附框".to_string(), 1.0, 0.0)]);
+        // 未配对：当作普通 ^ 字符
+        assert_eq!(parse_superscript("m^U2"), vec![("m^U2".to_string(), 1.0, 0.0)]);
+    }
 
     #[test]
     fn round_trips() {
