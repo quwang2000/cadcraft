@@ -608,10 +608,10 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
     for e in entities {
         // 字体映射：实体类名 → 样式名（tail[0] 样式ID 是悬空 handle，保存时被重编号，改用类名语义）。
         let style_name = cadcraft_dwg::tianzheng::tianzheng_style_name(&e.dxf_class);
-        let (style_font, wscale) = text_styles
+        let style_font = text_styles
             .get(style_name)
-            .map(|s| (s.name.clone(), s.height_scale))
-            .unwrap_or_else(|| (style_name.to_string(), 1.0));
+            .map(|s| s.name.clone())
+            .unwrap_or_else(|| style_name.to_string());
         let fields = cadcraft_dwg::tianzheng::extract_text_stream(&e.raw_data, e.handle_bits)
             .map(|text| {
                 let mut f = cadcraft_dwg::tianzheng::parse_tianzheng_fields(&text);
@@ -653,8 +653,10 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
             texts = cadcraft_dwg::tianzheng::extract_text_v9(&e.raw_data, e.handle_bits, &e.dxf_class)
                 .into_iter()
                 .map(|t| {
-                    // _TCH XData[0] 是宽高比(width_factor)，不是字高比例，乘进 width_factor。
-                    cadcraft_doc::TianzhengText { x: t.x, y: t.y, text: t.text, height: t.height, width_factor: t.width_factor * wscale, rotation: t.rotation, alignment: t.alignment, line_spacing: t.line_spacing, font: style_font.clone() }
+                    // _TCH XData[0]（组码 0x410 第一个 double）是「STYLE 字高比例」（GetStyleParam2
+                    // 逆向：STYLE 字高 = 比例 × 实体字高，只用于标题/上下标 part，普通正文不乘）。
+                    // extract_text_v9 暂不区分标题/正文，故这里不乘（避免把正文也缩放）。
+                    cadcraft_doc::TianzhengText { x: t.x, y: t.y, text: t.text, height: t.height, width_factor: t.width_factor, rotation: t.rotation, alignment: t.alignment, line_spacing: t.line_spacing, font: style_font.clone() }
                 })
                 .collect();
         }
