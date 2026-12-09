@@ -178,21 +178,13 @@ pub(crate) fn shape(t: &ShxText, s: &str, height: f64, width_factor: f64, obliqu
             let x0 = pen.x;
             match pick(t, c).and_then(|(f, n)| Some((f, f.glyph(n, t.vertical)?))) {
                 Some((f, g)) => {
-                    // 主字体（英文/标点）用 above 缩放（标点小字形不放大）；大字体（中文）用
-                    // 主比例归一化（字形实际高 × 主比例 0.75，让中文缩到和英文一致的 0.75h）。
+                    // 主字体（英文/标点）用 above 缩放；大字体（中文）用统一缩放
+                    // k = h × 主比例(0.75) / 大字体 above（不区分每个字形，避免全角标点/下标放大）。
                     let is_main = t.main.as_deref().map_or(false, |m| std::ptr::eq(m, f));
                     let k = if is_main {
                         h / f.units_per_height()
                     } else {
-                        let (mut y0, mut y1) = (f64::INFINITY, f64::NEG_INFINITY);
-                        for st in &g.strokes {
-                            for p in st {
-                                y0 = y0.min(p.y);
-                                y1 = y1.max(p.y);
-                            }
-                        }
-                        let gh = (y1 - y0).max(1.0);
-                        h * main_scale / gh
+                        h * main_scale / f.units_per_height()
                     };
                     let place = |p: Vec2| Vec2::new(pen.x + p.x * k * wf + p.y * k * shear, pen.y + p.y * k);
                     for st in &g.strokes {
@@ -260,15 +252,7 @@ pub(crate) fn width(t: &ShxText, s: &str, height: f64, width_factor: f64) -> f64
                 let k = if is_main {
                     h / f.units_per_height()
                 } else {
-                    let (mut y0, mut y1) = (f64::INFINITY, f64::NEG_INFINITY);
-                    for st in &g.strokes {
-                        for p in st {
-                            y0 = y0.min(p.y);
-                            y1 = y1.max(p.y);
-                        }
-                    }
-                    let gh = (y1 - y0).max(1.0);
-                    h * ms / gh
+                    h * ms / f.units_per_height()
                 };
                 g.advance.x * k * wf
             }
