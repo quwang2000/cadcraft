@@ -177,17 +177,23 @@ pub(crate) fn shape(t: &ShxText, s: &str, height: f64, width_factor: f64, obliqu
             let c = if rtl { bidi::mirror(c) } else { c };
             let x0 = pen.x;
             match pick(t, c).and_then(|(f, n)| Some((f, f.glyph(n, t.vertical)?))) {
-                Some((_f, g)) => {
-                    // 字形实际高归一化 × 主比例：让中英文字形都缩放到主字体的 0.75h。
-                    let (mut y0, mut y1) = (f64::INFINITY, f64::NEG_INFINITY);
-                    for st in &g.strokes {
-                        for p in st {
-                            y0 = y0.min(p.y);
-                            y1 = y1.max(p.y);
+                Some((f, g)) => {
+                    // 主字体（英文/标点）用 above 缩放（标点小字形不放大）；大字体（中文）用
+                    // 主比例归一化（字形实际高 × 主比例 0.75，让中文缩到和英文一致的 0.75h）。
+                    let is_main = t.main.as_deref().map_or(false, |m| std::ptr::eq(m, f));
+                    let k = if is_main {
+                        h / f.units_per_height()
+                    } else {
+                        let (mut y0, mut y1) = (f64::INFINITY, f64::NEG_INFINITY);
+                        for st in &g.strokes {
+                            for p in st {
+                                y0 = y0.min(p.y);
+                                y1 = y1.max(p.y);
+                            }
                         }
-                    }
-                    let gh = (y1 - y0).max(1.0);
-                    let k = h * main_scale / gh;
+                        let gh = (y1 - y0).max(1.0);
+                        h * main_scale / gh
+                    };
                     let place = |p: Vec2| Vec2::new(pen.x + p.x * k * wf + p.y * k * shear, pen.y + p.y * k);
                     for st in &g.strokes {
                         let pts: Vec<Vec2> = st.iter().map(|p| place(*p)).collect();
@@ -249,16 +255,22 @@ pub(crate) fn width(t: &ShxText, s: &str, height: f64, width_factor: f64) -> f64
         .into_iter()
         .filter(|(c, _, _)| !bidi::is_format_control(*c))
         .map(|(c, _, _)| match pick(t, c).and_then(|(f, n)| Some((f, f.glyph(n, false)?))) {
-            Some((_f, g)) => {
-                let (mut y0, mut y1) = (f64::INFINITY, f64::NEG_INFINITY);
-                for st in &g.strokes {
-                    for p in st {
-                        y0 = y0.min(p.y);
-                        y1 = y1.max(p.y);
+            Some((f, g)) => {
+                let is_main = t.main.as_deref().map_or(false, |m| std::ptr::eq(m, f));
+                let k = if is_main {
+                    h / f.units_per_height()
+                } else {
+                    let (mut y0, mut y1) = (f64::INFINITY, f64::NEG_INFINITY);
+                    for st in &g.strokes {
+                        for p in st {
+                            y0 = y0.min(p.y);
+                            y1 = y1.max(p.y);
+                        }
                     }
-                }
-                let gh = (y1 - y0).max(1.0);
-                g.advance.x * h * ms / gh * wf
+                    let gh = (y1 - y0).max(1.0);
+                    h * ms / gh
+                };
+                g.advance.x * k * wf
             }
             None => crate::stroke_advance(c, h, wf),
         })
