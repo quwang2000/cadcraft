@@ -412,6 +412,35 @@ pub fn move_tianzheng_wall(d: &mut Drawing, handle: cadcraft_doc::Handle, dx: f6
     set_tianzheng_segments(d, handle, segs)
 }
 
+/// 平移天正实体的**全部几何**（墙段/圆/多边形/文字/箭头尖端），供 agent 统一 `move`。
+/// 保存时 `sync_tianzheng_segments` + `sync_tianzheng_circles` 把 segments/circles 写回
+/// graphic_data/tags（texts/polys 回写待补）。返回是否成功（实体非天正、无任何几何时 false）。
+pub fn move_tianzheng_entity(d: &mut Drawing, handle: cadcraft_doc::Handle, dx: f64, dy: f64, dz: f64) -> bool {
+    use cadcraft_doc::EntityKind;
+    let t = match d.model.get(handle).map(|e| &e.kind) {
+        Some(EntityKind::Tianzheng(t)) => t.clone(),
+        _ => return false,
+    };
+    if t.segments.is_empty() && t.circles.is_empty() && t.polys.is_empty() && t.texts.is_empty() {
+        return false;
+    }
+    let segs: Vec<_> = t.segments.iter().map(|s| (s.0 + dx, s.1 + dy, s.2 + dz, s.3 + dx, s.4 + dy, s.5 + dz)).collect();
+    let circles: Vec<_> = t.circles.iter().map(|&(x, y, z, r)| (x + dx, y + dy, z + dz, r)).collect();
+    let texts: Vec<_> = t.texts.iter().map(|t| cadcraft_doc::TianzhengText { x: t.x + dx, y: t.y + dy, ..t.clone() }).collect();
+    let polys: Vec<_> = t.polys.iter().map(|p| p.iter().map(|&(x, y, z)| (x + dx, y + dy, z + dz)).collect()).collect();
+    let arrow_tips: Vec<_> = t.arrow_tips.iter().map(|&(x, y, dx, dy)| (x + dx, y + dy, dx, dy)).collect();
+    d.model.modify(handle, |entity| {
+        if let EntityKind::Tianzheng(t) = &mut entity.kind {
+            t.segments = segs;
+            t.circles = circles;
+            t.texts = texts;
+            t.polys = polys;
+            t.arrow_tips = arrow_tips;
+        }
+    });
+    true
+}
+
 /// 平移**真正天正格式（V9）**墙的坐标（改 text 流加密字段里的「大数」坐标，写回 raw_data）。
 ///
 /// 与 [`move_tianzheng_wall`]（报存格式，改 proxy graphics 的 segments）互补：真正格式的几何
@@ -585,6 +614,13 @@ pub fn set_tianzheng_geometry(d: &mut Drawing, handle: cadcraft_doc::Handle, op:
         Some("setThickness") => {
             let Some(thickness) = f(&op["thickness"]) else { return false };
             set_tianzheng_thickness(d, handle, thickness)
+        }
+        Some("move") => {
+            // 统一 move：平移天正实体全部几何（墙段/圆/多边形/文字/箭头）。
+            let dx = f(&op["dx"]).unwrap_or(0.0);
+            let dy = f(&op["dy"]).unwrap_or(0.0);
+            let dz = f(&op["dz"]).unwrap_or(0.0);
+            move_tianzheng_entity(d, handle, dx, dy, dz)
         }
         _ => false,
     }
