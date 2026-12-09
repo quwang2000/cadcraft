@@ -1382,8 +1382,10 @@ mod native {
             if n.is_empty() || n.starts_with("T20") {
                 return None;
             }
-            if dxf_class.starts_with("cn:TDb") && !v.is_empty() {
-                Some(v.clone())
+            if dxf_class.starts_with("cn:TDb") {
+                // cn:TDb* 报存 proxy 的内容在 value；value 空 = 内容已丢（转 proxy 后文字不在
+                // text 流，见 dump_raw_strings：只有类名一个串），返回 None 而非把类名当内容。
+                if !v.is_empty() { Some(v.clone()) } else { None }
             } else {
                 Some(n.clone())
             }
