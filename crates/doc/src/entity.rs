@@ -368,7 +368,18 @@ impl EntityKind {
             // shape's hatch is left out: its outline is drawn too, and the hatch's sides (72 for an
             // ellipse) would offer snaps inside it.
             EntityKind::Unknown(u) => u.graphics.iter().filter(|g| !matches!(g.kind, EntityKind::Hatch(_))).flat_map(|g| g.kind.prims()).collect(),
-            EntityKind::Tianzheng(_) => Vec::new(),
+            // 天正几何：墙线段（Seg）+ 柱截面圆（Circle）+ 填充多边形（Fill）。文字不在此列
+            // （draw.rs 单独画），但几何 prims 让 bounds_of 能算边界、窗口选择能选中。
+            EntityKind::Tianzheng(t) => {
+                let mut v: Vec<Prim> = t
+                    .segments
+                    .iter()
+                    .map(|&(x1, y1, _, x2, y2, _)| Prim::Seg(Segment::Line(GLine::new(Vec2::new(x1, y1), Vec2::new(x2, y2)))))
+                    .collect();
+                v.extend(t.circles.iter().map(|&(x, y, _, r)| Prim::Circle(GCircle::new(Vec2::new(x, y), r))));
+                v.extend(t.polys.iter().filter(|p| !p.is_empty()).map(|p| Prim::Fill(p.iter().map(|&(x, y, _)| Vec2::new(x, y)).collect())));
+                v
+            }
         }
     }
 
@@ -749,12 +760,18 @@ impl EntityKind {
             EntityKind::Table(t) => vec![t.insert.xy()],
             EntityKind::Tolerance(t) => vec![t.insert.xy()],
             EntityKind::Unknown(_) => Vec::new(),
-            // 天正墙/管段几何：每个 segment 的起点、终点作为 grip 点（index 2i=起点、2i+1=终点）。
-            EntityKind::Tianzheng(t) => t
-                .segments
-                .iter()
-                .flat_map(|(x1, y1, _, x2, y2, _)| [Vec2::new(*x1, *y1), Vec2::new(*x2, *y2)])
-                .collect(),
+            // 天正几何：墙/管段 segment 的起点/终点（index 2i=起点、2i+1=终点）+ 柱截面圆圆心
+            // + 文字插入点。index 顺序：segments 端点 → circles 圆心 → texts 插入点。
+            EntityKind::Tianzheng(t) => {
+                let mut g: Vec<Vec2> = t
+                    .segments
+                    .iter()
+                    .flat_map(|(x1, y1, _, x2, y2, _)| [Vec2::new(*x1, *y1), Vec2::new(*x2, *y2)])
+                    .collect();
+                g.extend(t.circles.iter().map(|&(x, y, _, _)| Vec2::new(x, y)));
+                g.extend(t.texts.iter().map(|t| Vec2::new(t.x, t.y)));
+                g
+            }
         }
     }
 }

@@ -252,15 +252,34 @@ pub fn stretch_grip(kind: &EntityKind, index: usize, to: Vec2) -> Option<EntityK
         }
         EntityKind::Wipeout(w) => w.set_vertex(index, to)?,
         EntityKind::Unknown(_) => return None,
-        // 天正墙/管段：grip index 2i=第 i 段起点、2i+1=终点，拖拽改该端点（Z 不变）。
+        // 天正几何 grip：index 顺序 = segments 端点(2i=起点/2i+1=终点) → circles 圆心 → texts 插入点。
         EntityKind::Tianzheng(t) => {
-            let seg = *t.segments.get(index / 2)?;
-            t.segments[index / 2] = if index % 2 == 0 {
-                (to.x, to.y, seg.2, seg.3, seg.4, seg.5)
-            } else {
-                (seg.0, seg.1, seg.2, to.x, to.y, seg.5)
-            };
-            return Some(k);
+            let seg_grips = t.segments.len() * 2;
+            if index < seg_grips {
+                // 墙/管段：拖拽改线段端点（Z 不变）。
+                let seg = *t.segments.get(index / 2)?;
+                t.segments[index / 2] = if index % 2 == 0 {
+                    (to.x, to.y, seg.2, seg.3, seg.4, seg.5)
+                } else {
+                    (seg.0, seg.1, seg.2, to.x, to.y, seg.5)
+                };
+                return Some(k);
+            }
+            let ci = index - seg_grips;
+            if ci < t.circles.len() {
+                // 柱截面圆：拖拽圆心平移（半径不变）。
+                let (_, _, z, r) = t.circles[ci];
+                t.circles[ci] = (to.x, to.y, z, r);
+                return Some(k);
+            }
+            let ti = ci - t.circles.len();
+            if ti < t.texts.len() {
+                // 天正文字：拖拽插入点平移。
+                t.texts[ti].x = to.x;
+                t.texts[ti].y = to.y;
+                return Some(k);
+            }
+            return None;
         }
     }
     Some(k)
