@@ -553,6 +553,47 @@ mod native {
         (i == circles.len()).then(|| g.encode()).flatten()
     }
 
+    /// 把改后的多边形写回 proxy graphics（`extract_polys` 的逆）：替换类型 9 图元的顶点
+    /// （offset 4 起 N×3 f64），u32 顶点数与尾部填充属性原样保留。顶点数不匹配返回 `None`。
+    pub fn encode_polys(graphic_data: &[u8], polys: &[Vec<(f64, f64, f64)>]) -> Option<Vec<u8>> {
+        let mut g = acadrust::entities::ProxyGraphics::decode(graphic_data)?;
+        let mut i = 0;
+        for r in &mut g.records {
+            if let acadrust::entities::ProxyGraphicRecord::Unknown { record_type: 9, data } = r {
+                let poly = polys.get(i)?;
+                let count = u32::from_le_bytes(data[0..4].try_into().ok()?) as usize;
+                if count != poly.len() || data.len() < 4 + count * 24 {
+                    return None;
+                }
+                let mut off = 4;
+                for &(x, y, z) in poly {
+                    data[off..off + 8].copy_from_slice(&x.to_le_bytes());
+                    data[off + 8..off + 16].copy_from_slice(&y.to_le_bytes());
+                    data[off + 16..off + 24].copy_from_slice(&z.to_le_bytes());
+                    off += 24;
+                }
+                i += 1;
+            }
+        }
+        (i == polys.len()).then(|| g.encode()).flatten()
+    }
+
+    /// 把改后的天正文字写回 proxy graphics（`extract_text_entities` 的逆）：只替换类型 38 图元的
+    /// 插入点 (x,y)（前 16 字节），旋转/文字内容/字高/宽高比等原样保留。
+    pub fn encode_texts(graphic_data: &[u8], texts: &[TianzhengText]) -> Option<Vec<u8>> {
+        let mut g = acadrust::entities::ProxyGraphics::decode(graphic_data)?;
+        let mut i = 0;
+        for r in &mut g.records {
+            if let acadrust::entities::ProxyGraphicRecord::Unknown { record_type: 38, data } = r {
+                let t = texts.get(i)?;
+                data[0..8].copy_from_slice(&t.x.to_le_bytes());
+                data[8..16].copy_from_slice(&t.y.to_le_bytes());
+                i += 1;
+            }
+        }
+        (i == texts.len()).then(|| g.encode()).flatten()
+    }
+
     /// 从 proxy graphics 提取天正圆（类型 2 图元）。
     ///
     /// 类型 2 图元 payload 7×f64：圆心 (x,y,z) + 半径 + 起点角 + 终点角 + 法线 z（1.0 = 完整圆）。
@@ -1661,7 +1702,7 @@ mod native {
 }
 
 #[cfg(not(no_dwg_bridge))]
-pub use native::{decode_coord_mm, decrypt_field, decrypt_field_auto, decrypt_field_v8, decrypt_field_v9, decrypt_str_auto, decrypt_v9_str, dump_main_stream, dump_raw_payload, dump_records, dump_type38_detail, dump_version, encode_circles, encode_coord_mm, encode_field, encode_text_strings, encode_text_strings_with_bits, encode_wall_segments, encrypt_field_v9, encrypt_v9_str, extract_arrow_tips, extract_circles, extract_polys, extract_position_v9, extract_text_entities, extract_text_stream, extract_text_v9, extract_wall_segments, format_double_v9, graphic_records, parse_text_strings, parse_tianzheng_fields, parse_tianzheng_fields_v9, read_dbconfig_pscale, read_text_styles, read_tianzheng, parse_superscript, replace_text_stream, replace_tianzheng_symbols, set_segment_strings, tianzheng_style_name, translate_coord_strings, update_tianzheng_field_strings, TianzhengEntity, TianzhengFields, TianzhengText, TianzhengTextStyle};
+pub use native::{decode_coord_mm, decrypt_field, decrypt_field_auto, decrypt_field_v8, decrypt_field_v9, decrypt_str_auto, decrypt_v9_str, dump_main_stream, dump_raw_payload, dump_records, dump_type38_detail, dump_version, encode_circles, encode_coord_mm, encode_field, encode_polys, encode_text_strings, encode_text_strings_with_bits, encode_texts, encode_wall_segments, encrypt_field_v9, encrypt_v9_str, extract_arrow_tips, extract_circles, extract_polys, extract_position_v9, extract_text_entities, extract_text_stream, extract_text_v9, extract_wall_segments, format_double_v9, graphic_records, parse_text_strings, parse_tianzheng_fields, parse_tianzheng_fields_v9, read_dbconfig_pscale, read_text_styles, read_tianzheng, parse_superscript, replace_text_stream, replace_tianzheng_symbols, set_segment_strings, tianzheng_style_name, translate_coord_strings, update_tianzheng_field_strings, TianzhengEntity, TianzhengFields, TianzhengText, TianzhengTextStyle};
 
 #[cfg(test)]
 mod tests {
