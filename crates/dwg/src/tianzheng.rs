@@ -362,7 +362,7 @@ mod native {
 
     /// 天正上下标控制码解析：`^U`=上标、`^L`=下标（配对，TTextParser::GetNext 逆向）。
     /// 返回分段 `(文字, 字高比例, 基线偏移比例)`：普通 `(1.0, 0.0)`、上标 `(0.5, +0.5)`、
-    /// 下标 `(0.5, -0.2)`。偏移比例相对主字高（上标上移半个字高、下标下移 0.2 字高）。
+    /// 下标 `(0.5, -0.5)`。偏移比例相对主字高（上下标各偏移半个字高，与字高比例 0.5 对称）。
     /// 未配对的控制码当作普通 `^` 字符保留。
     pub fn parse_superscript(text: &str) -> Vec<(String, f64, f64)> {
         let chars: Vec<char> = text.chars().collect();
@@ -379,7 +379,7 @@ mod native {
                         out.push((std::mem::take(&mut cur), 1.0, 0.0));
                     }
                     let sub: String = chars[i + 2..end].iter().collect();
-                    let (scale, dy) = if c == 'U' { (0.5, 0.5) } else { (0.5, -0.2) };
+                    let (scale, dy) = if c == 'U' { (0.5, 0.5) } else { (0.5, -0.5) };
                     out.push((sub, scale, dy));
                     i = end + 2;
                     continue;
@@ -1658,7 +1658,7 @@ mod tests {
         // 下标（^L）：X^L1^L
         assert_eq!(
             parse_superscript("X^L1^L"),
-            vec![("X".to_string(), 1.0, 0.0), ("1".to_string(), 0.5, -0.2)]
+            vec![("X".to_string(), 1.0, 0.0), ("1".to_string(), 0.5, -0.5)]
         );
         // 无上下标
         assert_eq!(parse_superscript("金属附框"), vec![("金属附框".to_string(), 1.0, 0.0)]);
