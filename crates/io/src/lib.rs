@@ -480,6 +480,11 @@ pub fn move_tianzheng_wall(d: &mut Drawing, handle: cadcraft_doc::Handle, dx: f6
 /// 保存时 `sync_tianzheng_segments` + `sync_tianzheng_circles` 把 segments/circles 写回
 /// graphic_data/tags（texts/polys 回写待补）。返回是否成功（实体非天正、无任何几何时 false）。
 pub fn move_tianzheng_entity(d: &mut Drawing, handle: cadcraft_doc::Handle, dx: f64, dy: f64, dz: f64) -> bool {
+    // 先试真正格式（V9，坐标在 raw_data 的 text 流加密字段）：translate_coord_strings 平移所有
+    // 坐标字段（对所有天正实体通用），完整覆盖墙/柱/门窗/文字/标注/符号。
+    if move_tianzheng_wall_v9(d, handle, dx, dy) {
+        return true;
+    }
     use cadcraft_doc::EntityKind;
     let t = match d.model.get(handle).map(|e| &e.kind) {
         Some(EntityKind::Tianzheng(t)) => t.clone(),
