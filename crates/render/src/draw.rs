@@ -291,6 +291,17 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                 let (sx, sy) = ((dx - dy) * s, (dx + dy) * s);
                 stroke(b, &[Vec2::new(tx - sx * half, ty - sy * half), Vec2::new(tx + sx * half, ty + sy * half)]);
             }
+            // 标高符号（TCH_ELEVATION）：等腰直角三角形（直角顶点=标高位置，斜边右上 45°）。
+            // 三角形在文字左下方，直角边长=字高×2.5（AutoCAD 标高符号近似），位置从文字位置推算。
+            if t.class_name == "TCH_ELEVATION" {
+                for tx in &t.texts {
+                    let h = tx.height * 2.5;
+                    let pa = Vec2::new(tx.x - h, tx.y - h);
+                    let pb = Vec2::new(tx.x - h, tx.y);
+                    let pc = Vec2::new(tx.x, tx.y - h);
+                    stroke(b, &[pa, pb, pc, pa]);
+                }
+            }
             // 天正文字（标注/轴号/标高等，类型 38 图元）。旋转角从 direction 余弦还原：
             // 横向文字（rotation≈0，轴号）居中于 position+height/2；竖向文字（rotation≈±90°，
             // 尺寸标注）左对齐、position 即基线（偏离尺寸线的距离由 position 决定）。
