@@ -840,6 +840,66 @@ mod native {
         None
     }
 
+    /// 从真正天正格式（V9）的 main 流读 TDbSheet 表位置（WCS 坐标，3 个 double）。
+    ///
+    /// 表位置（TDbSheet +0x330）走 `TDWriteItem(AcGePoint3d)` → filer `writePoint3d`（标准
+    /// DWG 位流 BD 编码，版本≥17 重排 (Y,Z,X)），与 TDbText 位置点同机制，但 TDbSheet 无
+    /// 「字段版本=20」标记，故这里用「扫描 main 流找最后一个 X/Y 在几十米、Z≈0 的合理
+    /// Point3d」定位（表位置是 main 流最后一个坐标字段）。
+    pub fn extract_sheet_position(raw_data: &[u8], handle_bits: i64) -> Option<(f64, f64, f64)> {
+        use acadrust::io::dwg::dwg_stream_readers::bit_reader::DwgBitReader;
+        use acadrust::io::dwg::DwgVersion;
+        use acadrust::types::DxfVersion;
+        // 定位 main 流长度（同 extract_text_stream：flag 在末尾，str_size 在 flag 前）。
+        let total_bits = (raw_data.len() as i64) * 8 - handle_bits;
+        let flag_pos = total_bits - 1;
+        let mut br = DwgBitReader::new(raw_data.to_vec(), DwgVersion::AC24, DxfVersion::AC1032);
+        br.set_position_in_bits(flag_pos);
+        if !br.read_bit() {
+            return None;
+        }
+        let mut length = flag_pos - 16;
+        br.set_position_in_bits(length);
+        let mut str_size = br.read_raw_ushort() as i64;
+        if str_size & 0x8000 != 0 {
+            length -= 16;
+            br.set_position_in_bits(length);
+            str_size &= 0x7fff;
+            let hi = br.read_raw_ushort() as i64;
+            str_size += (hi & 0xffff) << 15;
+        }
+        let main_bits = length - str_size;
+        if main_bits <= 0 {
+            return None;
+        }
+        // 扫描 main 流（type_code 之后），找最后一个合理 Point3d（BD double ×3，
+        // 版本≥17 序列化顺序 (Y,Z,X)，重排成内存 (X,Y,Z)=(C,A,B)）。
+        let mut br = DwgBitReader::new(raw_data.to_vec(), DwgVersion::AC24, DxfVersion::AC1032);
+        let _tc = br.read_object_type();
+        let base = br.position_in_bits();
+        let mut found = None;
+        for off in 0..main_bits.saturating_sub(base) {
+            br.set_position_in_bits(base + off);
+            let a = br.read_bit_double(); // Y
+            let b = br.read_bit_double(); // Z
+            let c = br.read_bit_double(); // X
+            let (x, y, z) = (c, a, b);
+            // 表位置是 WCS 模型坐标（几十米~几百米 mm），Z=0（2D 图）。
+            if x.is_finite()
+                && y.is_finite()
+                && z.is_finite()
+                && x.abs() > 500.0
+                && y.abs() > 500.0
+                && x.abs() < 1e7
+                && y.abs() < 1e7
+                && z.abs() < 1.0
+            {
+                found = Some((x, y, z));
+            }
+        }
+        found
+    }
+
     /// 临时诊断：精确解析 type 38 的完整字段（position/normal/direction/text/char_count/height）。
     pub fn dump_type38_detail(graphic_data: &[u8]) {
         use acadrust::entities::ProxyGraphics;
@@ -1370,43 +1430,34 @@ mod native {
             return Vec::new();
         };
         // 表（TCH_SHEET）是「区域实体」：named_fields 是表的全部单元格文字（标题/列头/数据，
-        // 几十个）。单元格坐标 = 控制点 + 列偏移/行偏移（不直接存储，从列宽/行高累加）。
-        // 列偏移 = tail 里出现 1 次的坐标大数（÷2^39，递增的 N 个值 = N-1 列 + 1 边界）；
-        // 出现多次的坐标大数是行高/重复尺寸。这里按「列偏移 + 递增行」近似还原行列网格。
+        // 几十个）。单元格坐标 = 表位置 + 累计列宽/行高（不直接存储）。
+        //
+        // 逆向结论（sys24 tch_kernal.arx，见 docs/tianzheng-format.md）：
+        // - 表位置(+0x330) 走 writePoint3d（main 流 BD 编码），用 extract_sheet_position 读（WCS）；
+        // - 列宽 = TSheetColumn double@+0x58、行高 = TSheetRow double（图纸单位小值，×图元比例=mm）；
+        // - tail 里的大数（>1e14，÷2^36=几十米）是 TDividerStyle double@+0x10 分隔线位置（布局
+        //   坐标，与表位置 WCS 不同坐标系），不是列宽，不能用于列边界。
+        //
+        // 完整 tail 反序列化（TGridStyle 位标志/TDividerStyle 类型均变长）尚未落地，此处用
+        // 「表位置(main流 WCS) + 固定网格」近似还原行列（列宽/行高精确值待 tail 反序列化）。
         if dxf_class == "TCH_SHEET" {
-            let Some(x0) = f.fixed_fields.get(0).and_then(|s| s.parse::<f64>().ok()) else {
-                return Vec::new();
-            };
-            let mut coords: Vec<f64> = Vec::new();
-            for s in &f.tail_fields {
-                if let Ok(v) = s.parse::<f64>() {
-                    if v.abs() > 1e14 {
-                        coords.push(v / 68_719_476_736.0); // ÷2^36 → mm（真正格式坐标缩放，同 decode_coord_mm）
-                    }
-                }
-            }
-            // 出现 1 次的坐标大数 = 列偏移（递增）；>2000mm 排除标题高度之类的小值。
-            let mut col_offsets: Vec<f64> = Vec::new();
-            for v in &coords {
-                let n = coords.iter().filter(|c| (*c - *v).abs() < 0.001).count();
-                if n == 1 && *v > 2000.0 {
-                    col_offsets.push(*v);
-                }
-            }
-            col_offsets.sort_by(|a, b| a.partial_cmp(b).unwrap());
-            col_offsets.dedup_by(|a, b| (*a - *b).abs() < 0.001);
-            let cols = col_offsets.len().min(6).max(1);
-            // 表格字高 = TGridStyle+0x28（默认 3.0 图纸单位，构造函数 0x4008000000000000）。
-            // 行距因子 = +0x20（默认 0.4，实测 4.104）；行距 = 因子 × 2.0（常量 0x1c6ad6a8）。
-            // 行高 = 字高 + 行距（CalculateRowHeight 逆向）。×pscale 在 attach 层做。
+            // 表位置 = main 流 writePoint3d（WCS）；fallback 到 fixed[0]（布局坐标，偏小）。
+            let (x0, y0) = extract_sheet_position(raw_data, handle_bits)
+                .map(|(x, y, _)| (x, y))
+                .or_else(|| {
+                    f.fixed_fields
+                        .get(0)
+                        .and_then(|s| s.parse::<f64>().ok())
+                        .map(|x| (x, 0.0))
+                })
+                .unwrap_or((0.0, 0.0));
+            // 固定网格近似：列宽/行高是相对尺寸（与坐标系无关）。表格字高 = TGridStyle+0x28
+            // （默认 3.0 图纸单位）；行高 = 字高 + 行距因子×2.0 ≈ 11.2 图纸单位，×图元比例
+            // （1:100 → 100）≈ 1120mm。列宽近似 3000mm。
+            let cols = 6usize;
+            let col_w = 3000.0;
+            let row_h = 1120.0;
             let text_height = 3.0;
-            let line_factor = f
-                .tail_fields
-                .iter()
-                .filter_map(|s| s.parse::<f64>().ok())
-                .find(|v| (0.5..50.0).contains(v))
-                .unwrap_or(0.4);
-            let row_h = text_height + line_factor * 2.0;
             let mut texts = Vec::new();
             let mut idx = 0;
             for (n, _) in f
@@ -1416,8 +1467,8 @@ mod native {
             {
                 let col = idx % cols;
                 let row = idx / cols;
-                let x = x0 + col_offsets.get(col).copied().unwrap_or(0.0);
-                let y = row as f64 * row_h;
+                let x = x0 + col as f64 * col_w;
+                let y = y0 - row as f64 * row_h; // 表位置在左上角，行往下 Y 递减
                 texts.push(TianzhengText {
                     x,
                     y,
@@ -1712,7 +1763,7 @@ mod native {
 }
 
 #[cfg(not(no_dwg_bridge))]
-pub use native::{decode_coord_mm, decrypt_field, decrypt_field_auto, decrypt_field_v8, decrypt_field_v9, decrypt_str_auto, decrypt_v9_str, dump_main_stream, dump_raw_payload, dump_records, dump_type38_detail, dump_version, encode_circles, encode_coord_mm, encode_field, encode_polys, encode_text_strings, encode_text_strings_with_bits, encode_texts, encode_wall_segments, encrypt_field_v9, encrypt_v9_str, extract_arrow_tips, extract_circles, extract_polys, extract_position_v9, extract_text_entities, extract_text_stream, extract_text_v9, extract_wall_segments, format_double_v9, graphic_records, parse_text_strings, parse_tianzheng_fields, parse_tianzheng_fields_v9, read_dbconfig_pscale, read_text_styles, read_tianzheng, parse_superscript, replace_text_stream, replace_tianzheng_symbols, set_segment_strings, tianzheng_style_name, translate_coord_strings, update_tianzheng_field_strings, TianzhengEntity, TianzhengFields, TianzhengText, TianzhengTextStyle};
+pub use native::{decode_coord_mm, decrypt_field, decrypt_field_auto, decrypt_field_v8, decrypt_field_v9, decrypt_str_auto, decrypt_v9_str, dump_main_stream, dump_raw_payload, dump_records, dump_type38_detail, dump_version, encode_circles, encode_coord_mm, encode_field, encode_polys, encode_text_strings, encode_text_strings_with_bits, encode_texts, encode_wall_segments, encrypt_field_v9, encrypt_v9_str, extract_arrow_tips, extract_circles, extract_polys, extract_position_v9, extract_sheet_position, extract_text_entities, extract_text_stream, extract_text_v9, extract_wall_segments, format_double_v9, graphic_records, parse_text_strings, parse_tianzheng_fields, parse_tianzheng_fields_v9, read_dbconfig_pscale, read_text_styles, read_tianzheng, parse_superscript, replace_text_stream, replace_tianzheng_symbols, set_segment_strings, tianzheng_style_name, translate_coord_strings, update_tianzheng_field_strings, TianzhengEntity, TianzhengFields, TianzhengText, TianzhengTextStyle};
 
 #[cfg(test)]
 mod tests {
