@@ -1455,7 +1455,17 @@ mod native {
         // 不加密 BD 编码 + 版本20重排）。说明文字位置点恒 (0,0,0)（Y 在布局体系），退回
         // fixed[0] + Y=0 近似。
         let (x, y) = if let Some((px, py, _)) = extract_position_v9(raw_data) {
-            (px, py)
+            // 符号类（标高/引注等）的 Y 坐标在 tail 的 ×2^36 大数里（writePoint2d 写入的坐标，
+            // decode_coord_mm 同款缩放），extract_position_v9 的 py 是 main 流 BD 编码（符号类
+            // 恒 0/不准）。优先取 tail 里第一个 ×2^36 大数作为 Y。
+            let ty = f
+                .tail_fields
+                .iter()
+                .filter_map(|s| s.parse::<f64>().ok())
+                .find(|v| v.abs() > 1e14)
+                .map(|v| v / 68_719_476_736.0) // ÷2^36 → mm
+                .unwrap_or(py);
+            (px, ty)
         } else {
             let fx = f.fixed_fields.get(0).and_then(|s| s.parse::<f64>().ok()).unwrap_or(0.0);
             (fx, 0.0)
