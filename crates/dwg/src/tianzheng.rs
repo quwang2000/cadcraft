@@ -1381,7 +1381,7 @@ mod native {
             for s in &f.tail_fields {
                 if let Ok(v) = s.parse::<f64>() {
                     if v.abs() > 1e14 {
-                        coords.push(v / 549_755_813_888.0); // ÷2^39 → mm
+                        coords.push(v / 68_719_476_736.0); // ÷2^36 → mm（真正格式坐标缩放，同 decode_coord_mm）
                     }
                 }
             }
