@@ -1,0 +1,5 @@
+=== 已 attach pid=19812 ===
+base=0xec0000
+ExplodeOrDraw2d@TDbSheet = 0x2ad910
+已 hook ExplodeOrDraw2d，等 300 秒。请 REGEN 或缩放/点选表格。
+=== done ===
