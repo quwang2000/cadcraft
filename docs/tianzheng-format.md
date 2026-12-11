@@ -632,6 +632,15 @@ dwgOutFields=0x1c385e10，字段写入 sub_1c385e44，序列化顺序：
   +0x150 TGridStyle、+0x188/+0x1a0/+0x1b8 TDividerStyle×3、+0x1d0 TSheetTitle、
   +0x258 列列表、+0x298 行列表、+0x2d8 合并列表、+0x318 TGridCell数组(列×行,每个0x50B)、
   +0x330 Point3d表位置、+0x320/+0x348 double、+0x328/+0x350 byte。
+- **子对象序列化（版本≥16，2026-12-11 全逆清，静态定论）**：
+  - TGridStyle(0x1c2b70d0) = flag byte + [bit0:byte@4][bit1:byte@8][bit2:hardpointer@0x10→main流][bit3:ushort@0x18][bit4:byte@0x1a][bit5:double@0x20行距因子][bit6:double@0x28字高] + byte@0x30。
+  - TDividerStyle(0x1c2b6cb0) = type byte + [type==1: ushort@4 + hardpointer@8→main流 + double@0x10分隔线位置(>1e14大数,÷2^36=米)]。
+  - TSheetColumn(0x1c2b7310) = TGridStyle + TDividerStyle(+0x38) + byte@0x50 + **double@0x58列宽**。
+  - TSheetRow(0x1c2b7400) = TDividerStyle + byte@0x18 + **double@0x20行高** + byte@0x28。
+  - TSheetTitle(0x1c2b74f0) = TSheetRow(基类) + TGridCell(+0x30) + byte@0x80。
+  - TGridCell(0x1c2b6dc0) = TDWriteItem(ushort,合并范围索引) + [==0: TGridStyle + TDWriteString文字@0x38] + hardpointer@0x48→main流。
+  - **hardpointer 一律写 main 流**（TDWriteItem(hardpointer)@0x1c4ae8f0 仅转调 vtable 0x90 writeHardPointerId），不在 tail text 流。
+- **⚠️ tail 静态反序列化无解（2026-12-11 定性）**：序列化代码明确「assoc_guid 后第一个加密字段 = byte@+0x120(byte,0x1c49cdb8 `0F B6 byte ptr`) + TGridStyle flag(byte)」，但实测 tail[0]="503"/tail[1]="72614" 是 3/5 字节整数(>255)，全 tail 无 1-2 字节字段，且 "%d"(0x1c6e6f00) 无法产生 "028"/"004" 前导零。加密核心 sub_1c52cad0 已确认「无补零、无字段合并」（XOR+Base-26）。→ 此图纸 TDbSheet text 流与 sys24 静态结构不一致（疑图纸用不同天正版本保存），列宽/行高精确下标**必须靠 Frida 动态读 GetColumnWidth/GetRowHeight**（RVA 0x2ae5d0/0x2aec20）。
 
 ### 14.5 共性规律（加速后续逆向）
 
