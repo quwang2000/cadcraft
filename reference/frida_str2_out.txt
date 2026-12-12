@@ -1,0 +1,2 @@
+[0] obj=0x233fd7d4778 datap=0x3700350042007b len=3735600
+{'type': 'error', 'description': 'Error: access violation accessing 0xffffffffffffffff', 'stack': 'Error: access violation accessing 0xffffffffffffffff\n    at <eval> (/script1.js:13:47)', 'fileName': '/script1.js', 'lineNumber': 13, 'columnNumber': 47}

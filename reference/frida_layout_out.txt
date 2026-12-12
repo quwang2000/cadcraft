@@ -1,0 +1,2 @@
+已 hook Layout2Wcs，等 300 秒。请重新打开图纸。
+=== done ===
