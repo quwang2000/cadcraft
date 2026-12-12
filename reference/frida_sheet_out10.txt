@@ -25,3 +25,4 @@ TDividerStyle[1] type(+0x00) = 1  +0x04(ushort)=0  +0x10(double)=0.00
 TDividerStyle[2] type(+0x00) = 1  +0x04(ushort)=0  +0x10(double)=0.00
 +0x320(double)=6.301 +0x328(byte)=1
 +0x348(double)=0.000 +0x350(byte)=0
+=== done ===
