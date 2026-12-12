@@ -1,0 +1,46 @@
+=== 已 attach pid=39976 ===
+base=0x1260000
+=== GetAt TDPtrList::operator[] @ 0xb070 ===
+  0xb070  jmp 0x126b060
+  0xb075  int3 
+  0xb076  int3 
+  0xb077  int3 
+  0xb078  int3 
+  0xb079  int3 
+  0xb07a  int3 
+  0xb07b  int3 
+  0xb07c  int3 
+  0xb07d  int3 
+  0xb07e  int3 
+  0xb07f  int3 
+  0xb080  mov qword ptr [rsp + 8], rbx
+  0xb085  mov qword ptr [rsp + 0x10], rsi
+  0xb08a  push rdi
+  0xb08b  sub rsp, 0x20
+  0xb08f  mov edi, edx
+  0xb091  mov rbx, rcx
+  0xb094  test dl, 2
+  0xb097  je 0x126b0e4
+  0xb099  lea r9, [rip - 0x320]
+  0xb0a0  mov r8, qword ptr [rcx - 8]
+  0xb0a4  mov edx, 0x280
+  0xb0a9  call 0x18d44c8
+=== GetLimbSize @ 0x9730 ===
+  0x9730  mov rax, qword ptr [rcx + 0x28]
+  0x9734  sub rax, qword ptr [rcx + 0x20]
+  0x9738  sar rax, 3
+  0x973c  ret 
+  0x973d  int3 
+  0x973e  int3 
+  0x973f  int3 
+  0x9740  movsd xmm0, qword ptr [rcx + 8]
+  0x9745  movsd xmm2, qword ptr [rcx]
+  0x9749  movsd xmm1, qword ptr [rcx + 0x10]
+  0x974e  mulsd xmm2, xmm2
+  0x9752  mulsd xmm0, xmm0
+  0x9756  mulsd xmm1, xmm1
+  0x975a  addsd xmm2, xmm0
+  0x975e  xorps xmm0, xmm0
+  0x9761  addsd xmm2, xmm1
+已 hook GetAt，等 300 秒。请重新打开图纸触发序列化遍历列/行。
+=== done ===

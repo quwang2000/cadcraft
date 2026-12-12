@@ -1,0 +1,27 @@
+=== 已 attach pid=39976 ===
+base=0x1260000
+已 hook dwgInFields，等 300 秒。请重新打开图纸。
+this=0x233ae6bb220
+byte@+0x120(TDbSheet+0x138) = 0
+byte@+0x108(TDbSheet+0x120) = 0
+TGridStyle 位标志(+0x00) = 127
+TGridStyle +0x04 = 1  +0x08 = 2
+TGridStyle +0x18(ushort) = 0  +0x1a = 0
+TGridStyle +0x30 = 0
+TDividerStyle[0] type(+0x00) = 1  +0x04(ushort)=0  +0x10(double)=0.00
+TDividerStyle[1] type(+0x00) = 1  +0x04(ushort)=0  +0x10(double)=0.00
+TDividerStyle[2] type(+0x00) = 1  +0x04(ushort)=0  +0x10(double)=0.00
++0x320(double)=6.200 +0x328(byte)=1
++0x348(double)=0.000 +0x350(byte)=0
+this=0x233ae6bd3e0
+byte@+0x120(TDbSheet+0x138) = 0
+byte@+0x108(TDbSheet+0x120) = 0
+TGridStyle 位标志(+0x00) = 127
+TGridStyle +0x04 = 1  +0x08 = 2
+TGridStyle +0x18(ushort) = 0  +0x1a = 1
+TGridStyle +0x30 = 0
+TDividerStyle[0] type(+0x00) = 1  +0x04(ushort)=0  +0x10(double)=0.00
+TDividerStyle[1] type(+0x00) = 1  +0x04(ushort)=0  +0x10(double)=0.00
+TDividerStyle[2] type(+0x00) = 1  +0x04(ushort)=0  +0x10(double)=0.00
++0x320(double)=6.301 +0x328(byte)=1
++0x348(double)=0.000 +0x350(byte)=0
