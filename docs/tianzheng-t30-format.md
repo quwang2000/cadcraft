@@ -416,3 +416,16 @@ TDbBaseWall → TDbStruBeam（梁派生自墙基类！）
 - 其余（TDbFlangeFitting/CableTrench/IDEntity/LowVoltSys/PipeCanal/SysSheet/WireDimNew/EquipDimNew/EquipmentDim 等）字段已逆，完整清单见证据 ledger。
 
 > **版本门控双层**：外层 `>N → eInvalidVersion(0x12d)`；内层 `≤1`（或 ≤2/≤3）裸读 vs `>1` 加密读。字段偏移/类型两组一致，仅读写机制不同。字符串统一 `sub_1c024960`（readString→TWCString）。硬/软指针旧版 vtable 0x88/0x98（AcDbObjectId），新版 TDReadItem。
+
+## 16. 各 CAD 版本（sys19~25）序列化格式一致性
+
+7 个 sys 版本的 tch_kernal.arx 序列化格式**字段序列/类型/版本门控完全一致**，差异仅「成员偏移平移」和「filer 虚表偏移」：
+
+| 版本 | 成员偏移 | filer 虚表(readString/readDouble/readByte) | 运行库 | 结论 |
+|---|---|---|---|---|
+| sys19x64 | **整体 +0x20** | 0xb8/0x180/0x150 | mfc100u (VS2010) | 偏移 +0x20 |
+| sys22/24/25 | 同 sys24 | 0xc0/0x188/0x158 | mfc140u (VS2015) | 复用 sys24 |
+
+- **sys19 偏移 +0x20 根因**：VS2010 构建下 `TDPtrList` 容器 72 字节（vs VS2015 64 字节），沿继承链累计后派生类字段后移 0x20。非字段增删。
+- **filer 虚表差异**（sys19 0xb8/0x180/0x150 vs 其余 0xc0/0x188/0x158）是 ObjectARX 2019→2024 SDK 插了一个虚函数导致 +0x08，属 ABI 差异，**不影响文件格式**。
+- **CADCraft 建议**：纯文件解析时四个版本解析逻辑完全共用（按字段顺序/类型提取），偏移仅是逆向标注层面差异。若需按对象内存 offset 读写，sys19 把 sys24 字典所有 offset 统一 +0x20 即可。
