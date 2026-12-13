@@ -1673,7 +1673,7 @@ pub(crate) fn properties_section(app: &mut CadApp, ui: &mut egui::Ui) {
                 let pattern = shared("hatch.pattern", &|k| if let EntityKind::Hatch(h) = k { Some(h.pattern.clone()) } else { None });
                 prop_row(ui, "Pattern", |ui| {
                     ui.menu_button(pattern.clone(), |ui| {
-                        if let Some(name) = patterns::menu(ui, &pattern) {
+                        if let Some(name) = patterns::menu(ui, &pattern, d) {
                             set = Some(json!({ "handles": ids, "pattern": name }));
                             ui.close();
                         }
