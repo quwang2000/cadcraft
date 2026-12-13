@@ -1,50 +1,96 @@
-//! 验证统一 TianzhengReader 字段表：对比 read_tdb_text 与碎片化 extract_text_v9 的输出。
+//! 验证统一 TianzhengReader 字段表：对比 read_tdb_text_full 与碎片化 extract_text_v9 的输出。
+//!
+//! 覆盖所有天正实体类（TCH_TEXT/TCH_MTEXT/TCH_ELEVATION/TCH_SHEET/TCH_COMPOSING 等），
+//! 逐字段对比 内容/位置(X,Y)/字高/旋转/对齐/行距/样式ID。
+//!
 //! 用法：cargo run -p cadcraft-cli --example dump_unified -- <图纸.dwg>
 use std::env;
 use std::path::PathBuf;
 
-use craft_dwg::tianzheng::{decrypt_v9_str, extract_text_stream, extract_text_v9, parse_text_strings, read_tianzheng, TianzhengReader};
+use craft_dwg::tianzheng::{extract_text_v9, read_tianzheng, TianzhengReader};
 
 fn main() {
     let path = PathBuf::from(env::args().nth(1).expect("dwg 路径"));
     let bytes = std::fs::read(&path).unwrap();
     let ta = read_tianzheng(&bytes).unwrap();
-    let mut text_count = 0;
+
+    let mut entities = 0usize;
+    let mut total_unified = 0usize;
+    let mut total_old = 0usize;
+    let mut mismatches = 0usize;
+    let mut by_class: std::collections::BTreeMap<String, (usize, usize)> = std::collections::BTreeMap::new();
+
     for e in &ta {
-        if !e.dxf_class.eq_ignore_ascii_case("TCH_TEXT") && !e.dxf_class.eq_ignore_ascii_case("cn:TDbText") {
+        entities += 1;
+        let unified = TianzhengReader::from_raw(&e.raw_data, e.handle_bits)
+            .as_mut()
+            .map(|r| r.read_tdb_text_full(&e.dxf_class))
+            .unwrap_or_default();
+        let old = extract_text_v9(&e.raw_data, e.handle_bits, &e.dxf_class);
+        total_unified += unified.len();
+        total_old += old.len();
+        let entry = by_class.entry(e.dxf_class.clone()).or_insert((0, 0));
+
+        if unified.len() != old.len() {
+            mismatches += 1;
+            entry.0 += 1;
+            println!(
+                "MISMATCH[count] {} h={:X}: unified={} old={}",
+                e.dxf_class, e.handle, unified.len(), old.len()
+            );
             continue;
         }
-        if text_count >= 5 {
-            break;
-        }
-        // 统一 reader
-        let r = TianzhengReader::from_raw(&e.raw_data, e.handle_bits);
-        let ver = r.as_ref().map(|r| r.version);
-        let unified = r.and_then(|mut r| r.read_tdb_text());
-        // 碎片化 extract
-        let old = extract_text_v9(&e.raw_data, e.handle_bits, &e.dxf_class);
-        println!("=== TDbText h={:X} 版本byte={:?} raw={}B handle_bits={} ===", e.handle, ver, e.raw_data.len(), e.handle_bits);
-        let ts = extract_text_stream(&e.raw_data, e.handle_bits);
-        println!("  extract_text_stream: {}", if ts.is_some() { "Some" } else { "None" });
-        if let Some(t) = &ts {
-            let strings = parse_text_strings(t);
-            println!("  text流字符串({}) 前15:", strings.len());
-            for (i, s) in strings.iter().take(15).enumerate() {
-                let d = decrypt_v9_str(s).map(|b| String::from_utf8_lossy(&b).into_owned());
-                println!("    [{}] {:?} -> {:?}", i, s.chars().take(24).collect::<String>(), d);
+        for (i, (u, o)) in unified.iter().zip(old.iter()).enumerate() {
+            let ok = u.content == o.text
+                && u.position.0 == o.x
+                && u.position.1 == o.y
+                && u.height == o.height
+                && u.rotation == o.rotation
+                && u.alignment == o.alignment
+                && u.line_spacing == o.line_spacing
+                && u.style_id == o.style_id;
+            if !ok {
+                mismatches += 1;
+                entry.0 += 1;
+                println!(
+                    "MISMATCH[field] {} h={:X} #{i}: 内容 {:?} vs {:?} | 位置 ({:.3},{:.3}) vs ({:.3},{:.3}) | 字高 {:.4} vs {:.4} | 旋转 {:.6} vs {:.6} | 对齐 {} vs {} | 行距 {:.4} vs {:.4} | 样式ID {:X} vs {:X}",
+                    e.dxf_class, e.handle,
+                    u.content, o.text,
+                    u.position.0, u.position.1, o.x, o.y,
+                    u.height, o.height,
+                    u.rotation, o.rotation,
+                    u.alignment, o.alignment,
+                    u.line_spacing, o.line_spacing,
+                    u.style_id, o.style_id,
+                );
             }
         }
-        if let Some(f) = &unified {
-            println!("  统一reader: 内容={:?} 位置=({:.1},{:.1},{:.1}) 字高={:.3} 旋转={:.4} 样式ID={:X}",
-                f.content, f.position.0, f.position.1, f.position.2, f.height, f.rotation, f.style_id);
-        } else {
-            println!("  统一reader: None");
+        if unified.len() == old.len() && unified.iter().zip(old.iter()).all(|(u, o)| {
+            u.content == o.text
+                && u.position.0 == o.x
+                && u.position.1 == o.y
+                && u.height == o.height
+                && u.rotation == o.rotation
+                && u.alignment == o.alignment
+                && u.line_spacing == o.line_spacing
+                && u.style_id == o.style_id
+        }) {
+            entry.1 += 1;
         }
-        for t in old.iter().take(1) {
-            println!("  旧extract: 内容={:?} 位置=({:.1},{:.1}) 字高={:.3} 旋转={:.4} 样式ID={:X}",
-                t.text, t.x, t.y, t.height, t.rotation, t.style_id);
-        }
-        text_count += 1;
     }
-    println!("共 {} 个 TDbText", text_count);
+
+    println!("=== 汇总 ===");
+    println!("实体数: {entities}");
+    println!("read_tdb_text_full 文字数: {total_unified}");
+    println!("extract_text_v9 文字数: {total_old}");
+    println!("不一致实体数: {mismatches}");
+    println!("按类 (不一致实体数 / 一致实体数):");
+    for (cls, (bad, good)) in &by_class {
+        println!("  {cls}: {bad} bad / {good} good");
+    }
+    if mismatches == 0 {
+        println!("结论: read_tdb_text_full 与 extract_text_v9 完全一致");
+    } else {
+        println!("结论: 存在 {mismatches} 处不一致");
+    }
 }
