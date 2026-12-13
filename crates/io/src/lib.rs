@@ -802,6 +802,39 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                 segments = f.wall_segments_mm();
             }
         }
+        // TCH_SHEET 表格边框线：表位置 + 固定网格（与 extract_text_v9 的表格文字布局一致）
+        // 画外框矩形 + 列/行分隔线。精确分隔线位置（TDividerStyle double@+0x10）静态不可得，
+        // 用固定网格近似（列宽 2900/行高 620mm，6 列）。
+        if e.dxf_class == "TCH_SHEET" {
+            // 表格不是墙：wall_segments_mm 对 TCH_SHEET 会读到垃圾坐标（把字段当墙段），清空。
+            segments.clear();
+            if let Some((x0, y0, _)) = craft_dwg::tianzheng::extract_sheet_position(&e.raw_data, e.handle_bits) {
+                let cols = 6usize;
+                let col_w = 2900.0;
+                let row_h = 620.0;
+                let cells = craft_dwg::tianzheng::parse_tianzheng_fields_v9(&e.raw_data, e.handle_bits)
+                    .map(|f| f.named_fields.iter().filter(|(n, _)| !n.is_empty() && !n.starts_with("T20") && !n.starts_with("TDBX")).count())
+                    .unwrap_or(0);
+                let rows = cells.div_ceil(cols).max(1);
+                let x1 = x0 + cols as f64 * col_w;
+                let y1 = y0 - rows as f64 * row_h;
+                // 外框矩形（上右下左）
+                segments.push((x0, y0, 0.0, x1, y0, 0.0));
+                segments.push((x1, y0, 0.0, x1, y1, 0.0));
+                segments.push((x1, y1, 0.0, x0, y1, 0.0));
+                segments.push((x0, y1, 0.0, x0, y0, 0.0));
+                // 列分隔线（竖）
+                for c in 1..cols {
+                    let x = x0 + c as f64 * col_w;
+                    segments.push((x, y0, 0.0, x, y1, 0.0));
+                }
+                // 行分隔线（横）
+                for r in 1..rows {
+                    let y = y0 - r as f64 * row_h;
+                    segments.push((x0, y, 0.0, x1, y, 0.0));
+                }
+            }
+        }
         // 天正圆（类型 2）与填充多边形（类型 9）。
         let circles = craft_dwg::tianzheng::extract_circles(&e.graphic_data);
         let polys = craft_dwg::tianzheng::extract_polys(&e.graphic_data);
