@@ -144,3 +144,33 @@ TDReadDouble(version, flag, filer, out) {
 ## 9. 下一步（逐实体逆向）
 
 每个实体：`native_function_study(dwgInFields)` → 识别 `TDRead*` 调用（字段类型）+ `filer.read*` 调用（明文字段）+ offset → 填字段清单表。目标：覆盖全部 96+ 实体类，形成完整字段字典。
+
+## 10. TDbWall（墙）字段序列（0x1c1db700，149 调用已提取）
+
+按序列化顺序（从 callees 提取，offset 待补）：
+
+```
+基类 TDbCurveEntity::dwgInFields
+→ TDReadItem(Point3d 0x1c4adec0)  墙起点
+→ GetBulge(曲线段凸度)
+→ TDReadItem(Point3d)              墙终点
+→ TDReadDouble                     墙高
+→ TDReadItem(uint)                 顶点数
+→ TDReadDouble ×3                  尺寸
+→ SetBulge(凸度写回)
+→ TDReadItem(SoftPointerId) ×6    关联对象软指针
+→ TDReadItem(byte)                 标志
+→ TGGePoly2D + ReadPoly2D          截面轮廓多边形
+→ TDReadItem(ushort)
+→ TDReadItem(SoftPointerId)
+→ TDReadItem(byte) + init
+→ TDReadDouble ×5                  墙厚/偏移等
+→ TDReadHardPointerId ×4           样式/图层硬指针
+→ TDReadItem(SoftPointerId) ×2
+→ TDReadBool
+→ TWCString                        填充材料名
+→ TDReadDouble
+→ …（共 149 调用）
+```
+
+**字段提取规则**：每个 `TDRead*@TgDataEncrypt` 调用 = 一个字段，类型由函数名定（Double→f64、Item(byte/ushort/uint)→u8/u16/u32、Int8/16/32/64、Bool→bool、HardPointerId/SoftPointerId→句柄、Item(Point3d)→3×f64、Item(AcDbSoftPointerId)→句柄）。offset 由伪代码的 `lea r9, [this+N]` 参数定。
