@@ -212,3 +212,17 @@ TDReadDouble(version, flag, filer, out) {
 | 4 | byte(TDReadItem) | 标志 |
 | 5 | Point2d ×2(TDReadItem) | ECS 原点/方向 |
 | — | 后处理 | SetTextPoint/SetStandard/SetAtLineSide/SetArchElev/SetUpDownTextElev/Change2T9ElevText 推导文字位置与格式 |
+
+### TDbDimension2（尺寸标注，0x1c28e060，93 调用）
+| 顺序 | 类型 | 字段 |
+|---|---|---|
+| 1 | Point3d(TDReadItem 0xa9dec0) | 尺寸起点 |
+| 2 | double(TDReadDouble) | 尺寸值 |
+| 3 | double(TDReadDouble) + GetEndAngle | 扇形角度 |
+| 4 | double → SetRealDist2DimLine | 尺寸线距离 |
+| 5 | HardPointerId | 尺寸样式(InitDimStyle) |
+| 6 | ushort(TDReadItem) + double + TDPtrList | 关联列表 |
+| 7 | Point2d(TDReadItem) | 点 |
+| 8 | TWCString | 尺寸文字 |
+| 9 | SoftPointerId | 软指针 |
+| 10 | double ×N（IsAngular 分支） | 角度/线性参数 |
