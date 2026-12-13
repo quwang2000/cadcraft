@@ -348,3 +348,31 @@ TDbBaseWall → TDbStruBeam（梁派生自墙基类！）
 > **关键**：结构类 v1 走属性字典（vtable 0x738/0x740/0x758/0x760/0x768/0x770 按名字 "Style"/"Text"/"COLOR"/"Width"/"Scale" 读），v2+ 走 TDRead* 显式 offset；两者对象内存布局一致，语义可从 v1 属性名对应。
 
 **至此 tch_kernal.arx 建筑+结构+符号全部实体（约 60 类）字段字典摸清。**
+
+## 14. 机电 + 其他 arx
+
+### ⚠️ ImageBase 更正（各 arx 不同）
+| arx | ImageBase |
+|---|---|
+| Tch_PipeBase.arx | **0x180000000** |
+| tch_pipewire.arx / tch_elevation / tch_StruKernal | 0x1c000000 |
+
+### 机电实体架构（PipeBase/PipeWire）
+- 继承 `TDbInterfacesObj`（非 TEntityBase），字段容器 `+0xe8`=TDbXDataMap（字符串键如 "Thisid"/"PIPE_ARROW_LAYERID"），几何子对象 `+0x1a8`（管道/风管曲线）、`+0x168`（设备/管件接口）。
+- 加密 key 固定取 `*(uint8_t*)(this+0x120)`。
+- **大量几何叶实体「空字段」**（TDbECabletry/TDbHvacDuct/TDbDuct/TDbPipeFitting/TDbDuctElbow/TDbDuctTapered 等）：dwgInFields 只有版本门控+基类+委托几何子对象，数据在子对象里。
+
+### 字段富集机电实体
+- **TDbPipe**（管道段，0x1c0b2a00，≤4）：`+0x2d2`u16类型 / `+0x2d8`enum / `+0x2e0..0x2f8`f64×4起终点尺寸 / `+0x300`f64 / `+0x308`enum / `+0x318`enum / `+0x320`字符串数组 / `+0x338/+0x340`f64
+- **TDbPipeValve**（阀，0x1c0d5ec0）：hp×2 + f64×6 + bool×2 + u8
+- **TDbEquipment**（设备，0x1c046940）：hp×2 + pt3×2 + vec3 + f64×7 + bool×2 + u8 + char×3
+- **TDbPipePrototype**（管道原型，0x1c1756b0）：u8×3 + pt3×2 + f64凸度 + sp×3 + hp×2 + 段属性
+- **TDbUnderlyingSurface**（下垫面，0x1800838c0，≤1）：`+0x430`u8 / `+0x434`u16 / `+0x438`f64 / `+0x440`hp / `+0x448`u8 / `+0x450`f64 / `+0x460..0x488`str×6 / `+0x490`u16
+- **TDbInterfaceRecord**（接口记录，0x18006ef70，≤4）：i32计数 + 循环{pt3×2 + vec3 + sp×2}
+
+### tch_elevation.arx：无自有 TDb 实体（复用 tch_kernal 的 TDbEntity/TDbBlockInsert）
+
+### tch_StruKernal.arx：用 CData/COBeam/COData 前缀（非 TDb，结构数据类）
+- CData 系列 18 个（CDataBase/Floor/Slab/WallBeam/WallBody/WallCol/ReinFlr 等，0x1c005440~0x1c020e50）
+- COBeam 系列 8 个（COBeamCnt/Floor/Project/Seg/Span 等，0x1c022340~0x1c02bcb0）
+- 这些是结构专业的墙/柱/梁/板数据类，非天正图形实体，CADCraft 读图一般不需要。
