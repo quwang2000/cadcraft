@@ -245,3 +245,39 @@ TDReadDouble(version, flag, filer, out) {
 | 13 | double ×5 + SoftPointerId + Int32 + Point3d + HardPointerId | 尺寸标注/编号位置 |
 
 > 门窗编号（如「FM乙1022」）在 TWCString 字段（序列化文字，非 type38 图元）。
+
+> **⚠️ Ghidra tail-call 边界陷阱**：部分实体（TDbColumn 版本≤10、TDbRadiusDim 版本≤2）的 dwgInFields 版本门控后 `jmp` 到字段主体（tail call 优化），Ghidra 把函数边界截断在版本门控处，callees 只显示前 ~30 条指令。这些实体需 Frida 读完整汇编补齐（`frida_disasm.py`，但 acad.exe 关闭时不可用）。正常模式实体（TDbWall/TDbOpening/TDbSymbElevation/TDbDimension2）callees 完整。
+
+## 12. 实体字段字典（批量逆出，Agent 并行）
+
+**通用子函数**：`sub_1c00e470`=读 TWCString（160 处调用）、`sub_1c018660`/`sub_1c018280`=容器清空/追加、`sub_1c04e590`/`sub_1c016fd0`=列表重置。版本字节读法：多数 `filer.readByte(0x158)`、TDbSection 用 `readInt(0x108)`、TDbDrawingName 用 `readShort(0x118)`。加密密钥来自全局 `*(u32*)0x1c98de6c`。
+
+### TDbBaseWall（墙基类，0x1c0e0760，版本≤2）
+`+0x1d0`Point3d起点 / `+0x1e8`Point3d终点 / `+0x200`f64凸度Bulge / `+0x1c8`u8承重Weight / `+0x208`f64左墙厚 / `+0x210`f64右墙厚 / 6个软指针容器(`+0x150/+0x168/+0x180/+0x198/+0x1b0/+0x218`)
+
+### TDbSlab（板，0x1c31ab40，版本≤3）
+`+0x220`f64板厚 / `+0x228`u32类型 / `+0x150`ReadPoly2D外轮廓 / `+0x1e0`洞口列表(u16 count+ReadPoly2D[]) / `+0x248`Vector3d法向量
+
+### TDbVertSlab（竖板，0x1c3abf60，版本≤2）
+`+0x150`/`+0x168`Point3d起终点 / `+0x180`f64板厚 / `+0x188`/`+0x190`f64 / `+0x198`u8标志
+
+### TDbSpace（房间，0x1c328af0，版本≤9）
+`+0x150`u16类型 / `+0x158`Point3d位置 / `+0x170`string房间名 / `+0x178`string编号 / `+0x180..0x1c8`f64×10面积周长净高 / `+0x1d0`ReadPoly2D轮廓 / `+0x2b0`HardPointerId样式 / `+0x2e0`软指针列表 / 大量string+double
+
+### TDbStair（楼梯，0x1c442ef0，版本≤4）
+`+0x150`u16踏步数 / `+0x158`f64踏步高 / `+0x160`f64踏步宽 / `+0x168`f64 / `+0x170`u8标志 / `+0x190`u32楼梯类型 / `+0x1b0/+0x1b8`HardPointerId
+
+### TDbMultiStair（多跑楼梯，0x1c3f4e30，版本≤5）
+`+0x150`u32标志 / `+0x158`Point2d列表(踏步) / `+0x1e8..0x238`f64×11 / `+0x250..0x268`HardPointerId×4 / `+0x278`字节数组列表
+
+### TDbAscent（坡道，0x1c220600，版本≤2）
+`+0x170`Point3d位置 / `+0x188`f64高度坡度 / `+0x190`u8标志 / `+0x150/+0x158/+0x160/+0x168`f64×4
+
+### TDbSection（剖面，0x1c115050，版本≤2）
+`+0x150`string剖切编号 / `+0x160/+0x168`f64位置 / `+0x170`Point3d / `+0x190`剖切段记录数组(i32 count+记录[] 每条0x110) / `+0x1c8`string名称 / `+0x1d8/+0x1f0`Point3d起止
+
+### TDbAxisLabelSet（轴号，0x1c2347a0，版本≤7）
+`+0x150`u16轴号起始 / `+0x160/+0x178`Point2d起终点 / `+0x158`f64弧轴凸度 / `+0x1a0`轴号记录列表(每条0x38: flag+string+f64+可选f64×4) / `+0x200/+0x208`HardPointerId / `+0x1e0..0x1f8`f64×4
+
+### TDbDrawingName（图名，0x1c2a6850，版本>3）
+`+0x150`Point3d位置 / `+0x168`string图名 / `+0x170`string图号 / `+0x178..0x198`f64×5 / `+0x1a0/+0x1a8`HardPointerId / `+0x1b0`bool / `+0x1c0`Point3d
