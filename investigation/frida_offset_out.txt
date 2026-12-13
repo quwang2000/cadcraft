@@ -1,0 +1,37 @@
+attached 31104
+INFO base=5f0000
+--- ready, 90s 窗口: 天正 ZOOM E ---
+loaded, 90s window...
+  ...15s
+  ...30s
+=== SHEET[getcolnum] this=0x27a88ec4e10 6x17 ===
+  col[0] ptr=0x27a891c3b00 GetColumnWidth=15.5983  +0x50=0.0000 +0x58=15.5983 +0x60=0.0000
+  col[1] ptr=0x27a891c3a20 GetColumnWidth=20.9405  +0x50=0.0000 +0x58=20.9405 +0x60=0.0000
+  col[2] ptr=0x27a891c38d0 GetColumnWidth=28.5553  +0x50=0.0000 +0x58=28.5553 +0x60=0.0000
+  col[3] ptr=0x27a891c43c0 GetColumnWidth=27.0213  +0x50=0.0000 +0x58=27.0213 +0x60=0.0000
+  col[4] ptr=0x27a891c3e80 GetColumnWidth=9.5184  +0x50=0.0000 +0x58=9.5184 +0x60=0.0000
+  col[5] ptr=0x27a891c4120 GetColumnWidth=71.9867  +0x50=0.0000 +0x58=71.9867 +0x60=0.0000
+  row[0] ptr=0x27a8926ee30 GetRowHeight=620.0000  +0x18=0.0000 +0x20=9.9200 +0x28=0.0000
+  row[1] ptr=0x27a8926e770 GetRowHeight=6.2000  +0x18=0.0000 +0x20=6.1706 +0x28=0.0000
+  row[2] ptr=0x27a8926e7f0 GetRowHeight=6.2000  +0x18=0.0000 +0x20=6.1706 +0x28=0.0000
+  row[3] ptr=0x27a8926e430 GetRowHeight=6.2000  +0x18=0.0000 +0x20=6.1706 +0x28=0.0000
+  row[4] ptr=0x27a8926ecb0 GetRowHeight=6.2000  +0x18=0.0000 +0x20=6.1706 +0x28=0.0000
+  row[5] ptr=0x27a8926ef70 GetRowHeight=6.2000  +0x18=0.0000 +0x20=6.1706 +0x28=0.0000
+=== SHEET[getcolnum] this=0x27a88ec5830 6x13 ===
+  col[0] ptr=0x27a8988e170 GetColumnWidth=16.1263  +0x50=0.0000 +0x58=16.1263 +0x60=0.0000
+  col[1] ptr=0x27a8988eaa0 GetColumnWidth=17.9691  +0x50=0.0000 +0x58=17.9691 +0x60=0.0000
+  col[2] ptr=0x27a8988edb0 GetColumnWidth=28.9901  +0x50=0.0000 +0x58=28.9901 +0x60=0.0000
+  col[3] ptr=0x27a8988e090 GetColumnWidth=16.5388  +0x50=0.0000 +0x58=16.5388 +0x60=0.0000
+  col[4] ptr=0x27a8988e950 GetColumnWidth=31.0447  +0x50=0.0000 +0x58=31.0447 +0x60=0.0000
+  col[5] ptr=0x27a8988e790 GetColumnWidth=62.5666  +0x50=0.0000 +0x58=62.5666 +0x60=0.0000
+  row[0] ptr=0x27a89665160 GetRowHeight=630.0872  +0x18=0.0000 +0x20=6.3340 +0x28=0.0000
+  row[1] ptr=0x27a89664660 GetRowHeight=6.3009  +0x18=0.0000 +0x20=6.3340 +0x28=0.0000
+  row[2] ptr=0x27a89664b60 GetRowHeight=6.3009  +0x18=0.0000 +0x20=6.3340 +0x28=0.0000
+  row[3] ptr=0x27a89664760 GetRowHeight=6.3009  +0x18=0.0000 +0x20=6.3340 +0x28=0.0000
+  row[4] ptr=0x27a89664fe0 GetRowHeight=6.3009  +0x18=0.0000 +0x20=6.3340 +0x28=0.0000
+  row[5] ptr=0x27a89664820 GetRowHeight=6.3009  +0x18=0.0000 +0x20=6.3340 +0x28=0.0000
+  ...45s
+  ...60s
+  ...75s
+  ...90s
+=== done ===

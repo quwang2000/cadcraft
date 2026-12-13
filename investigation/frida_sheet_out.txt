@@ -1,0 +1,440 @@
+attached 31104
+INFO base=5f0000
+hooked ExplodeOrDraw2d
+hooked GetColumnNum-passive
+hooked GetRowNum-passive
+hooked GetColumnWidth
+hooked GetRowHeight
+hooked GetColumnsWidth
+hooked GetRowsHeight
+hooked GetCellHorMode
+hooked GetCellVerMode
+hooked GetCellTextHeight
+hooked GetCellPoint
+--- ready, 90s 窗口: 请在天正 ZOOM E / REGENALL ---
+loaded, 90s window...
+  ...5s, calls=0
+  ...10s, calls=0
+  ...15s, calls=0
+[call 1] GetRowsHeight this=0x27a88ec4e10 args=[0, 16] -> 109.1200
+=== SHEET[getcolnum] this=0x27a88ec4e10 6列 x 17行 ===
+  列宽(6): 15.60 | 20.94 | 28.56 | 27.02 | 9.52 | 71.99
+  累计: 15.60 | 36.54 | 65.09 | 92.12 | 101.63 | 173.62
+  行高(17): 620.00 | 6.20 | 6.20 | 6.20 | 6.20 | 6.20 | 6.20 | 6.20 | 6.20 | 6.20 | 6.20 | 6.20 | 6.20 | 6.20 | 6.20 | 6.20 | 6.20
+  表位置=(-27977.39,-571.42,0.00) 旋转=0.0000
+[call 2] GetColumnWidth this=0x27a88ec4e10 args=[0] -> 1559.8325
+[call 3] GetColumnWidth this=0x27a88ec4e10 args=[1] -> 2094.0548
+[call 4] GetColumnWidth this=0x27a88ec4e10 args=[2] -> 2855.5293
+[call 5] GetColumnWidth this=0x27a88ec4e10 args=[3] -> 2702.1334
+[call 6] GetColumnWidth this=0x27a88ec4e10 args=[4] -> 951.8431
+[call 7] GetColumnsWidth this=0x27a88ec4e10 args=[0, -1] -> 0.0000
+[call 8] GetRowsHeight this=0x27a88ec4e10 args=[0, -1] -> 0.0000
+[call 9] GetCellTextHeight this=0x27a88ec4e10 args=[0, 0, 1] -> 3.5260
+[call 10] GetCellVerMode this=0x27a88ec4e10 args=[0, 0] -> 2
+[call 11] GetCellHorMode this=0x27a88ec4e10 args=[0, 0] -> 1
+[call 12] GetColumnsWidth this=0x27a88ec4e10 args=[0, 0] -> 1559.8325
+[call 13] GetCellTextHeight this=0x27a88ec4e10 args=[0, 1, 1] -> 3.5260
+[call 14] GetCellVerMode this=0x27a88ec4e10 args=[0, 1] -> 2
+[call 15] GetCellHorMode this=0x27a88ec4e10 args=[0, 1] -> 1
+[call 16] GetColumnsWidth this=0x27a88ec4e10 args=[0, 1] -> 3653.8873
+[call 17] GetCellTextHeight this=0x27a88ec4e10 args=[0, 2, 1] -> 3.5260
+[call 18] GetCellVerMode this=0x27a88ec4e10 args=[0, 2] -> 2
+[call 19] GetCellHorMode this=0x27a88ec4e10 args=[0, 2] -> 1
+[call 20] GetColumnsWidth this=0x27a88ec4e10 args=[0, 2] -> 6509.4166
+[call 21] GetCellTextHeight this=0x27a88ec4e10 args=[0, 3, 1] -> 3.1000
+[call 22] GetCellVerMode this=0x27a88ec4e10 args=[0, 3] -> 2
+[call 23] GetCellHorMode this=0x27a88ec4e10 args=[0, 3] -> 1
+[call 24] GetColumnsWidth this=0x27a88ec4e10 args=[0, 3] -> 9211.5500
+[call 25] GetCellTextHeight this=0x27a88ec4e10 args=[0, 4, 1] -> 3.5260
+[call 26] GetCellVerMode this=0x27a88ec4e10 args=[0, 4] -> 2
+[call 27] GetCellHorMode this=0x27a88ec4e10 args=[0, 4] -> 1
+[call 28] GetColumnsWidth this=0x27a88ec4e10 args=[0, 4] -> 10163.3931
+[call 29] GetColumnWidth this=0x27a88ec4e10 args=[5] -> 7198.6653
+[call 30] GetCellTextHeight this=0x27a88ec4e10 args=[0, 5, 1] -> 3.5260
+[call 31] GetCellVerMode this=0x27a88ec4e10 args=[0, 5] -> 2
+[call 32] GetCellHorMode this=0x27a88ec4e10 args=[0, 5] -> 1
+[call 33] GetRowsHeight this=0x27a88ec4e10 args=[0, 0] -> 992.0000
+[call 34] GetCellTextHeight this=0x27a88ec4e10 args=[1, 1, 1] -> 3.1000
+[call 35] GetCellVerMode this=0x27a88ec4e10 args=[1, 1] -> 2
+[call 36] GetCellHorMode this=0x27a88ec4e10 args=[1, 1] -> 1
+[call 37] GetCellTextHeight this=0x27a88ec4e10 args=[1, 2, 1] -> 3.1000
+[call 38] GetCellVerMode this=0x27a88ec4e10 args=[1, 2] -> 2
+[call 39] GetCellHorMode this=0x27a88ec4e10 args=[1, 2] -> 1
+[call 40] GetCellTextHeight this=0x27a88ec4e10 args=[1, 4, 1] -> 3.1000
+[call 41] GetCellVerMode this=0x27a88ec4e10 args=[1, 4] -> 2
+[call 42] GetCellHorMode this=0x27a88ec4e10 args=[1, 4] -> 1
+[call 43] GetRowsHeight this=0x27a88ec4e10 args=[0, 1] -> 1612.0000
+[call 44] GetCellTextHeight this=0x27a88ec4e10 args=[2, 1, 1] -> 3.1000
+[call 45] GetCellVerMode this=0x27a88ec4e10 args=[2, 1] -> 2
+[call 46] GetCellHorMode this=0x27a88ec4e10 args=[2, 1] -> 1
+[call 47] GetCellTextHeight this=0x27a88ec4e10 args=[2, 2, 1] -> 3.1000
+[call 48] GetCellVerMode this=0x27a88ec4e10 args=[2, 2] -> 2
+[call 49] GetCellHorMode this=0x27a88ec4e10 args=[2, 2] -> 1
+[call 50] GetCellTextHeight this=0x27a88ec4e10 args=[2, 4, 1] -> 3.1000
+[call 51] GetCellVerMode this=0x27a88ec4e10 args=[2, 4] -> 2
+[call 52] GetCellHorMode this=0x27a88ec4e10 args=[2, 4] -> 1
+[call 53] GetRowsHeight this=0x27a88ec4e10 args=[0, 2] -> 2232.0000
+[call 54] GetRowsHeight this=0x27a88ec4e10 args=[0, 3] -> 2852.0000
+[call 55] GetCellTextHeight this=0x27a88ec4e10 args=[4, 1, 1] -> 3.1000
+[call 56] GetCellVerMode this=0x27a88ec4e10 args=[4, 1] -> 2
+[call 57] GetCellHorMode this=0x27a88ec4e10 args=[4, 1] -> 1
+[call 58] GetCellTextHeight this=0x27a88ec4e10 args=[4, 2, 1] -> 3.1000
+[call 59] GetCellVerMode this=0x27a88ec4e10 args=[4, 2] -> 2
+[call 60] GetCellHorMode this=0x27a88ec4e10 args=[4, 2] -> 1
+[call 61] GetCellTextHeight this=0x27a88ec4e10 args=[4, 3, 1] -> 3.1000
+[call 62] GetCellVerMode this=0x27a88ec4e10 args=[4, 3] -> 2
+[call 63] GetCellHorMode this=0x27a88ec4e10 args=[4, 3] -> 1
+[call 64] GetCellTextHeight this=0x27a88ec4e10 args=[4, 4, 1] -> 3.1000
+[call 65] GetCellVerMode this=0x27a88ec4e10 args=[4, 4] -> 2
+[call 66] GetCellHorMode this=0x27a88ec4e10 args=[4, 4] -> 1
+[call 67] GetCellTextHeight this=0x27a88ec4e10 args=[4, 5, 1] -> 3.1000
+[call 68] GetCellVerMode this=0x27a88ec4e10 args=[4, 5] -> 2
+[call 69] GetCellHorMode this=0x27a88ec4e10 args=[4, 5] -> 1
+[call 70] GetRowsHeight this=0x27a88ec4e10 args=[0, 4] -> 3472.0000
+[call 71] GetCellTextHeight this=0x27a88ec4e10 args=[5, 1, 1] -> 3.1000
+[call 72] GetCellVerMode this=0x27a88ec4e10 args=[5, 1] -> 2
+[call 73] GetCellHorMode this=0x27a88ec4e10 args=[5, 1] -> 1
+[call 74] GetCellTextHeight this=0x27a88ec4e10 args=[5, 2, 1] -> 3.1000
+[call 75] GetCellVerMode this=0x27a88ec4e10 args=[5, 2] -> 2
+[call 76] GetCellHorMode this=0x27a88ec4e10 args=[5, 2] -> 1
+[call 77] GetCellTextHeight this=0x27a88ec4e10 args=[5, 3, 1] -> 3.1000
+[call 78] GetCellVerMode this=0x27a88ec4e10 args=[5, 3] -> 2
+[call 79] GetCellHorMode this=0x27a88ec4e10 args=[5, 3] -> 1
+[call 80] GetCellTextHeight this=0x27a88ec4e10 args=[5, 4, 1] -> 3.1000
+[call 81] GetCellVerMode this=0x27a88ec4e10 args=[5, 4] -> 2
+[call 82] GetCellHorMode this=0x27a88ec4e10 args=[5, 4] -> 1
+[call 83] GetCellTextHeight this=0x27a88ec4e10 args=[5, 5, 1] -> 3.1000
+[call 84] GetCellVerMode this=0x27a88ec4e10 args=[5, 5] -> 2
+[call 85] GetCellHorMode this=0x27a88ec4e10 args=[5, 5] -> 1
+[call 86] GetRowsHeight this=0x27a88ec4e10 args=[0, 5] -> 4092.0000
+[call 87] GetCellTextHeight this=0x27a88ec4e10 args=[6, 1, 1] -> 3.1000
+[call 88] GetCellVerMode this=0x27a88ec4e10 args=[6, 1] -> 2
+[call 89] GetCellHorMode this=0x27a88ec4e10 args=[6, 1] -> 1
+[call 90] GetCellTextHeight this=0x27a88ec4e10 args=[6, 2, 1] -> 3.1000
+[call 91] GetCellVerMode this=0x27a88ec4e10 args=[6, 2] -> 2
+[call 92] GetCellHorMode this=0x27a88ec4e10 args=[6, 2] -> 1
+[call 93] GetCellTextHeight this=0x27a88ec4e10 args=[6, 3, 1] -> 3.1000
+[call 94] GetCellVerMode this=0x27a88ec4e10 args=[6, 3] -> 2
+[call 95] GetCellHorMode this=0x27a88ec4e10 args=[6, 3] -> 1
+[call 96] GetCellTextHeight this=0x27a88ec4e10 args=[6, 4, 1] -> 3.1000
+[call 97] GetCellVerMode this=0x27a88ec4e10 args=[6, 4] -> 2
+[call 98] GetCellHorMode this=0x27a88ec4e10 args=[6, 4] -> 1
+[call 99] GetCellTextHeight this=0x27a88ec4e10 args=[6, 5, 1] -> 3.1000
+[call 100] GetCellVerMode this=0x27a88ec4e10 args=[6, 5] -> 2
+[call 101] GetCellHorMode this=0x27a88ec4e10 args=[6, 5] -> 1
+[call 102] GetRowsHeight this=0x27a88ec4e10 args=[0, 6] -> 4712.0000
+[call 103] GetCellTextHeight this=0x27a88ec4e10 args=[7, 1, 1] -> 3.1000
+[call 104] GetCellVerMode this=0x27a88ec4e10 args=[7, 1] -> 2
+[call 105] GetCellHorMode this=0x27a88ec4e10 args=[7, 1] -> 1
+[call 106] GetCellTextHeight this=0x27a88ec4e10 args=[7, 2, 1] -> 3.1000
+[call 107] GetCellVerMode this=0x27a88ec4e10 args=[7, 2] -> 2
+[call 108] GetCellHorMode this=0x27a88ec4e10 args=[7, 2] -> 1
+[call 109] GetCellTextHeight this=0x27a88ec4e10 args=[7, 3, 1] -> 3.1000
+[call 110] GetCellVerMode this=0x27a88ec4e10 args=[7, 3] -> 2
+[call 111] GetCellHorMode this=0x27a88ec4e10 args=[7, 3] -> 1
+[call 112] GetCellTextHeight this=0x27a88ec4e10 args=[7, 4, 1] -> 3.1000
+[call 113] GetCellVerMode this=0x27a88ec4e10 args=[7, 4] -> 2
+[call 114] GetCellHorMode this=0x27a88ec4e10 args=[7, 4] -> 1
+[call 115] GetCellTextHeight this=0x27a88ec4e10 args=[7, 5, 1] -> 3.1000
+[call 116] GetCellVerMode this=0x27a88ec4e10 args=[7, 5] -> 2
+[call 117] GetCellHorMode this=0x27a88ec4e10 args=[7, 5] -> 1
+[call 118] GetRowsHeight this=0x27a88ec4e10 args=[0, 7] -> 5332.0000
+[call 119] GetCellTextHeight this=0x27a88ec4e10 args=[8, 1, 1] -> 3.1000
+[call 120] GetCellVerMode this=0x27a88ec4e10 args=[8, 1] -> 2
+[call 121] GetCellHorMode this=0x27a88ec4e10 args=[8, 1] -> 1
+[call 122] GetCellTextHeight this=0x27a88ec4e10 args=[8, 2, 1] -> 3.1000
+[call 123] GetCellVerMode this=0x27a88ec4e10 args=[8, 2] -> 2
+[call 124] GetCellHorMode this=0x27a88ec4e10 args=[8, 2] -> 1
+[call 125] GetCellTextHeight this=0x27a88ec4e10 args=[8, 4, 1] -> 3.1000
+[call 126] GetCellVerMode this=0x27a88ec4e10 args=[8, 4] -> 2
+[call 127] GetCellHorMode this=0x27a88ec4e10 args=[8, 4] -> 1
+[call 128] GetRowsHeight this=0x27a88ec4e10 args=[0, 8] -> 5952.0000
+[call 129] GetCellTextHeight this=0x27a88ec4e10 args=[9, 1, 1] -> 3.1000
+[call 130] GetCellVerMode this=0x27a88ec4e10 args=[9, 1] -> 2
+[call 131] GetCellHorMode this=0x27a88ec4e10 args=[9, 1] -> 1
+[call 132] GetCellTextHeight this=0x27a88ec4e10 args=[9, 2, 1] -> 3.1000
+[call 133] GetCellVerMode this=0x27a88ec4e10 args=[9, 2] -> 2
+[call 134] GetCellHorMode this=0x27a88ec4e10 args=[9, 2] -> 1
+[call 135] GetCellTextHeight this=0x27a88ec4e10 args=[9, 4, 1] -> 3.1000
+[call 136] GetCellVerMode this=0x27a88ec4e10 args=[9, 4] -> 2
+[call 137] GetCellHorMode this=0x27a88ec4e10 args=[9, 4] -> 1
+[call 138] GetRowsHeight this=0x27a88ec4e10 args=[0, 9] -> 6572.0000
+[call 139] GetRowsHeight this=0x27a88ec4e10 args=[0, 10] -> 7192.0000
+[call 140] GetRowsHeight this=0x27a88ec4e10 args=[0, 11] -> 7812.0000
+[call 141] GetRowsHeight this=0x27a88ec4e10 args=[0, 12] -> 8432.0000
+[call 142] GetRowsHeight this=0x27a88ec4e10 args=[0, 13] -> 9052.0000
+[call 143] GetCellTextHeight this=0x27a88ec4e10 args=[14, 0, 1] -> 3.1000
+[call 144] GetCellVerMode this=0x27a88ec4e10 args=[14, 0] -> 2
+[call 145] GetCellHorMode this=0x27a88ec4e10 args=[14, 0] -> 1
+[call 146] GetCellTextHeight this=0x27a88ec4e10 args=[14, 1, 1] -> 3.1000
+[call 147] GetCellVerMode this=0x27a88ec4e10 args=[14, 1] -> 2
+[call 148] GetCellHorMode this=0x27a88ec4e10 args=[14, 1] -> 1
+[call 149] GetCellTextHeight this=0x27a88ec4e10 args=[14, 2, 1] -> 3.1000
+[call 150] GetCellVerMode this=0x27a88ec4e10 args=[14, 2] -> 2
+[call 151] GetCellHorMode this=0x27a88ec4e10 args=[14, 2] -> 1
+[call 152] GetCellTextHeight this=0x27a88ec4e10 args=[14, 4, 1] -> 3.1000
+[call 153] GetCellVerMode this=0x27a88ec4e10 args=[14, 4] -> 2
+[call 154] GetCellHorMode this=0x27a88ec4e10 args=[14, 4] -> 1
+[call 155] GetCellTextHeight this=0x27a88ec4e10 args=[14, 5, 1] -> 3.1000
+[call 156] GetCellVerMode this=0x27a88ec4e10 args=[14, 5] -> 2
+[call 157] GetCellHorMode this=0x27a88ec4e10 args=[14, 5] -> 1
+[call 158] GetRowsHeight this=0x27a88ec4e10 args=[0, 14] -> 9672.0000
+[call 159] GetCellTextHeight this=0x27a88ec4e10 args=[15, 0, 1] -> 3.1000
+[call 160] GetCellVerMode this=0x27a88ec4e10 args=[15, 0] -> 2
+[call 161] GetCellHorMode this=0x27a88ec4e10 args=[15, 0] -> 1
+[call 162] GetCellTextHeight this=0x27a88ec4e10 args=[15, 1, 1] -> 3.1000
+[call 163] GetCellVerMode this=0x27a88ec4e10 args=[15, 1] -> 2
+[call 164] GetCellHorMode this=0x27a88ec4e10 args=[15, 1] -> 1
+[call 165] GetCellTextHeight this=0x27a88ec4e10 args=[15, 2, 1] -> 3.1000
+[call 166] GetCellVerMode this=0x27a88ec4e10 args=[15, 2] -> 2
+[call 167] GetCellHorMode this=0x27a88ec4e10 args=[15, 2] -> 1
+[call 168] GetCellTextHeight this=0x27a88ec4e10 args=[15, 4, 1] -> 3.1000
+[call 169] GetCellVerMode this=0x27a88ec4e10 args=[15, 4] -> 2
+[call 170] GetCellHorMode this=0x27a88ec4e10 args=[15, 4] -> 1
+[call 171] GetCellTextHeight this=0x27a88ec4e10 args=[15, 5, 1] -> 3.1000
+[call 172] GetCellVerMode this=0x27a88ec4e10 args=[15, 5] -> 2
+[call 173] GetCellHorMode this=0x27a88ec4e10 args=[15, 5] -> 1
+[call 174] GetRowsHeight this=0x27a88ec4e10 args=[0, 15] -> 10292.0000
+[call 175] GetCellTextHeight this=0x27a88ec4e10 args=[16, 0, 1] -> 3.1000
+[call 176] GetCellVerMode this=0x27a88ec4e10 args=[16, 0] -> 2
+[call 177] GetCellHorMode this=0x27a88ec4e10 args=[16, 0] -> 1
+[call 178] GetCellTextHeight this=0x27a88ec4e10 args=[16, 1, 1] -> 3.1000
+[call 179] GetCellVerMode this=0x27a88ec4e10 args=[16, 1] -> 2
+[call 180] GetCellHorMode this=0x27a88ec4e10 args=[16, 1] -> 1
+[call 181] GetCellTextHeight this=0x27a88ec4e10 args=[16, 2, 1] -> 3.1000
+[call 182] GetCellVerMode this=0x27a88ec4e10 args=[16, 2] -> 2
+[call 183] GetCellHorMode this=0x27a88ec4e10 args=[16, 2] -> 1
+[call 184] GetCellTextHeight this=0x27a88ec4e10 args=[16, 4, 1] -> 3.1000
+[call 185] GetCellVerMode this=0x27a88ec4e10 args=[16, 4] -> 2
+[call 186] GetCellHorMode this=0x27a88ec4e10 args=[16, 4] -> 1
+[call 187] GetCellTextHeight this=0x27a88ec4e10 args=[16, 5, 1] -> 3.1000
+[call 188] GetCellVerMode this=0x27a88ec4e10 args=[16, 5] -> 2
+[call 189] GetCellHorMode this=0x27a88ec4e10 args=[16, 5] -> 1
+[call 190] GetRowsHeight this=0x27a88ec4e10 args=[1, 3] -> 1860.0000
+[call 191] GetCellTextHeight this=0x27a88ec4e10 args=[1, 0, 1] -> 3.1000
+[call 192] GetCellVerMode this=0x27a88ec4e10 args=[1, 0] -> 2
+[call 193] GetCellHorMode this=0x27a88ec4e10 args=[1, 0] -> 1
+[call 194] GetRowsHeight this=0x27a88ec4e10 args=[4, 7] -> 2480.0000
+[call 195] GetCellTextHeight this=0x27a88ec4e10 args=[4, 0, 1] -> 3.1000
+[call 196] GetCellVerMode this=0x27a88ec4e10 args=[4, 0] -> 2
+[call 197] GetCellHorMode this=0x27a88ec4e10 args=[4, 0] -> 1
+[call 198] GetRowsHeight this=0x27a88ec4e10 args=[8, 12] -> 3100.0000
+[call 199] GetCellTextHeight this=0x27a88ec4e10 args=[8, 0, 1] -> 3.1000
+[call 200] GetCellVerMode this=0x27a88ec4e10 args=[8, 0] -> 2
+[call 201] GetCellHorMode this=0x27a88ec4e10 args=[8, 0] -> 1
+[call 202] GetColumnsWidth this=0x27a88ec4e10 args=[5, 5] -> 7198.6653
+[call 203] GetCellTextHeight this=0x27a88ec4e10 args=[8, 5, 1] -> 3.1000
+[call 204] GetCellVerMode this=0x27a88ec4e10 args=[8, 5] -> 2
+[call 205] GetCellHorMode this=0x27a88ec4e10 args=[8, 5] -> 1
+[call 206] GetCellTextHeight this=0x27a88ec4e10 args=[1, 5, 1] -> 3.1000
+[call 207] GetCellVerMode this=0x27a88ec4e10 args=[1, 5] -> 2
+[call 208] GetCellHorMode this=0x27a88ec4e10 args=[1, 5] -> 1
+>>> ExplodeOrDraw2d this=0x27a88ec4e28
+  [bad sheet] this=0x27a88ec4e28 ncol=1691061 nrow=1691063 (跳过)
+[call 209] GetRowsHeight this=0x27a88ec5830 args=[0, 12] -> 81.9113
+=== SHEET[getcolnum] this=0x27a88ec5830 6列 x 13行 ===
+  列宽(6): 16.13 | 17.97 | 28.99 | 16.54 | 31.04 | 62.57
+  累计: 16.13 | 34.10 | 63.09 | 79.62 | 110.67 | 173.24
+  行高(13): 630.09 | 6.30 | 6.30 | 6.30 | 6.30 | 6.30 | 6.30 | 6.30 | 6.30 | 6.30 | 6.30 | 6.30 | 6.30
+  表位置=(-46625.79,-1981.42,0.00) 旋转=0.0000
+[call 210] GetColumnWidth this=0x27a88ec5830 args=[0] -> 1612.6345
+[call 211] GetColumnWidth this=0x27a88ec5830 args=[1] -> 1796.9062
+[call 212] GetColumnWidth this=0x27a88ec5830 args=[2] -> 2899.0096
+[call 213] GetColumnWidth this=0x27a88ec5830 args=[3] -> 1653.8782
+[call 214] GetColumnWidth this=0x27a88ec5830 args=[4] -> 3104.4718
+[call 215] GetColumnsWidth this=0x27a88ec5830 args=[0, 0] -> 1612.6345
+[call 216] GetRowsHeight this=0x27a88ec5830 args=[0, 0] -> 630.0872
+[call 217] GetCellTextHeight this=0x27a88ec5830 args=[1, 1, 1] -> 4.0218
+[call 218] GetCellVerMode this=0x27a88ec5830 args=[1, 1] -> 2
+[call 219] GetCellHorMode this=0x27a88ec5830 args=[1, 1] -> 1
+[call 220] GetColumnsWidth this=0x27a88ec5830 args=[0, 1] -> 3409.5407
+[call 221] GetCellTextHeight this=0x27a88ec5830 args=[1, 2, 1] -> 4.0218
+[call 222] GetCellVerMode this=0x27a88ec5830 args=[1, 2] -> 2
+[call 223] GetCellHorMode this=0x27a88ec5830 args=[1, 2] -> 1
+[call 224] GetColumnsWidth this=0x27a88ec5830 args=[0, 2] -> 6308.5503
+[call 225] GetCellTextHeight this=0x27a88ec5830 args=[1, 3, 1] -> 4.0218
+[call 226] GetCellVerMode this=0x27a88ec5830 args=[1, 3] -> 2
+[call 227] GetCellHorMode this=0x27a88ec5830 args=[1, 3] -> 1
+[call 228] GetColumnsWidth this=0x27a88ec5830 args=[0, 3] -> 7962.4285
+[call 229] GetCellTextHeight this=0x27a88ec5830 args=[1, 4, 1] -> 4.0218
+[call 230] GetCellVerMode this=0x27a88ec5830 args=[1, 4] -> 2
+[call 231] GetCellHorMode this=0x27a88ec5830 args=[1, 4] -> 1
+[call 232] GetRowsHeight this=0x27a88ec5830 args=[0, 1] -> 1260.1743
+[call 233] GetCellTextHeight this=0x27a88ec5830 args=[2, 2, 1] -> 4.0218
+[call 234] GetCellVerMode this=0x27a88ec5830 args=[2, 2] -> 2
+[call 235] GetCellHorMode this=0x27a88ec5830 args=[2, 2] -> 1
+[call 236] GetCellTextHeight this=0x27a88ec5830 args=[2, 4, 1] -> 4.0218
+[call 237] GetCellVerMode this=0x27a88ec5830 args=[2, 4] -> 2
+[call 238] GetCellHorMode this=0x27a88ec5830 args=[2, 4] -> 1
+[call 239] GetColumnsWidth this=0x27a88ec5830 args=[0, 4] -> 11066.9002
+[call 240] GetColumnWidth this=0x27a88ec5830 args=[5] -> 6256.6552
+[call 241] GetCellTextHeight this=0x27a88ec5830 args=[2, 5, 1] -> 4.0218
+[call 242] GetCellVerMode this=0x27a88ec5830 args=[2, 5] -> 2
+[call 243] GetCellHorMode this=0x27a88ec5830 args=[2, 5] -> 1
+[call 244] GetRowsHeight this=0x27a88ec5830 args=[0, 2] -> 1890.2615
+[call 245] GetCellTextHeight this=0x27a88ec5830 args=[3, 2, 1] -> 4.0218
+[call 246] GetCellVerMode this=0x27a88ec5830 args=[3, 2] -> 2
+[call 247] GetCellHorMode this=0x27a88ec5830 args=[3, 2] -> 1
+[call 248] GetCellTextHeight this=0x27a88ec5830 args=[3, 4, 1] -> 4.0218
+[call 249] GetCellVerMode this=0x27a88ec5830 args=[3, 4] -> 2
+[call 250] GetCellHorMode this=0x27a88ec5830 args=[3, 4] -> 1
+[call 251] GetCellTextHeight this=0x27a88ec5830 args=[3, 5, 1] -> 4.0218
+[call 252] GetCellVerMode this=0x27a88ec5830 args=[3, 5] -> 2
+[call 253] GetCellHorMode this=0x27a88ec5830 args=[3, 5] -> 1
+[call 254] GetRowsHeight this=0x27a88ec5830 args=[0, 3] -> 2520.3486
+[call 255] GetCellTextHeight this=0x27a88ec5830 args=[4, 2, 1] -> 4.0218
+[call 256] GetCellVerMode this=0x27a88ec5830 args=[4, 2] -> 2
+[call 257] GetCellHorMode this=0x27a88ec5830 args=[4, 2] -> 1
+[call 258] GetCellTextHeight this=0x27a88ec5830 args=[4, 4, 1] -> 4.0218
+[call 259] GetCellVerMode this=0x27a88ec5830 args=[4, 4] -> 2
+[call 260] GetCellHorMode this=0x27a88ec5830 args=[4, 4] -> 1
+[call 261] GetCellTextHeight this=0x27a88ec5830 args=[4, 5, 1] -> 4.0218
+[call 262] GetCellVerMode this=0x27a88ec5830 args=[4, 5] -> 2
+[call 263] GetCellHorMode this=0x27a88ec5830 args=[4, 5] -> 1
+[call 264] GetRowsHeight this=0x27a88ec5830 args=[0, 4] -> 3150.4358
+[call 265] GetCellTextHeight this=0x27a88ec5830 args=[5, 2, 1] -> 4.0218
+[call 266] GetCellVerMode this=0x27a88ec5830 args=[5, 2] -> 2
+[call 267] GetCellHorMode this=0x27a88ec5830 args=[5, 2] -> 1
+[call 268] GetCellTextHeight this=0x27a88ec5830 args=[5, 4, 1] -> 4.0218
+[call 269] GetCellVerMode this=0x27a88ec5830 args=[5, 4] -> 2
+[call 270] GetCellHorMode this=0x27a88ec5830 args=[5, 4] -> 1
+[call 271] GetCellTextHeight this=0x27a88ec5830 args=[5, 5, 1] -> 4.0218
+[call 272] GetCellVerMode this=0x27a88ec5830 args=[5, 5] -> 2
+[call 273] GetCellHorMode this=0x27a88ec5830 args=[5, 5] -> 1
+[call 274] GetRowsHeight this=0x27a88ec5830 args=[0, 5] -> 3780.5229
+[call 275] GetCellTextHeight this=0x27a88ec5830 args=[6, 2, 1] -> 4.0218
+[call 276] GetCellVerMode this=0x27a88ec5830 args=[6, 2] -> 2
+[call 277] GetCellHorMode this=0x27a88ec5830 args=[6, 2] -> 1
+[call 278] GetCellTextHeight this=0x27a88ec5830 args=[6, 4, 1] -> 4.0218
+[call 279] GetCellVerMode this=0x27a88ec5830 args=[6, 4] -> 2
+[call 280] GetCellHorMode this=0x27a88ec5830 args=[6, 4] -> 1
+[call 281] GetCellTextHeight this=0x27a88ec5830 args=[6, 5, 1] -> 4.0218
+[call 282] GetCellVerMode this=0x27a88ec5830 args=[6, 5] -> 2
+[call 283] GetCellHorMode this=0x27a88ec5830 args=[6, 5] -> 1
+[call 284] GetRowsHeight this=0x27a88ec5830 args=[0, 6] -> 4410.6101
+[call 285] GetCellTextHeight this=0x27a88ec5830 args=[7, 2, 1] -> 4.0218
+[call 286] GetCellVerMode this=0x27a88ec5830 args=[7, 2] -> 2
+[call 287] GetCellHorMode this=0x27a88ec5830 args=[7, 2] -> 1
+[call 288] GetCellTextHeight this=0x27a88ec5830 args=[7, 4, 1] -> 4.0218
+[call 289] GetCellVerMode this=0x27a88ec5830 args=[7, 4] -> 2
+[call 290] GetCellHorMode this=0x27a88ec5830 args=[7, 4] -> 1
+[call 291] GetCellTextHeight this=0x27a88ec5830 args=[7, 5, 1] -> 4.0218
+[call 292] GetCellVerMode this=0x27a88ec5830 args=[7, 5] -> 2
+[call 293] GetCellHorMode this=0x27a88ec5830 args=[7, 5] -> 1
+[call 294] GetRowsHeight this=0x27a88ec5830 args=[0, 7] -> 5040.6972
+[call 295] GetCellTextHeight this=0x27a88ec5830 args=[8, 2, 1] -> 4.0218
+[call 296] GetCellVerMode this=0x27a88ec5830 args=[8, 2] -> 2
+[call 297] GetCellHorMode this=0x27a88ec5830 args=[8, 2] -> 1
+[call 298] GetCellTextHeight this=0x27a88ec5830 args=[8, 4, 1] -> 4.0218
+[call 299] GetCellVerMode this=0x27a88ec5830 args=[8, 4] -> 2
+[call 300] GetCellHorMode this=0x27a88ec5830 args=[8, 4] -> 1
+[call 301] GetCellTextHeight this=0x27a88ec5830 args=[8, 5, 1] -> 4.0218
+[call 302] GetCellVerMode this=0x27a88ec5830 args=[8, 5] -> 2
+[call 303] GetCellHorMode this=0x27a88ec5830 args=[8, 5] -> 1
+[call 304] GetRowsHeight this=0x27a88ec5830 args=[0, 8] -> 5670.7844
+[call 305] GetCellTextHeight this=0x27a88ec5830 args=[9, 2, 1] -> 4.0218
+[call 306] GetCellVerMode this=0x27a88ec5830 args=[9, 2] -> 2
+[call 307] GetCellHorMode this=0x27a88ec5830 args=[9, 2] -> 1
+[call 308] GetCellTextHeight this=0x27a88ec5830 args=[9, 4, 1] -> 4.0218
+[call 309] GetCellVerMode this=0x27a88ec5830 args=[9, 4] -> 2
+[call 310] GetCellHorMode this=0x27a88ec5830 args=[9, 4] -> 1
+[call 311] GetCellTextHeight this=0x27a88ec5830 args=[9, 5, 1] -> 4.0218
+[call 312] GetCellVerMode this=0x27a88ec5830 args=[9, 5] -> 2
+[call 313] GetCellHorMode this=0x27a88ec5830 args=[9, 5] -> 1
+[call 314] GetRowsHeight this=0x27a88ec5830 args=[0, 9] -> 6300.8715
+[call 315] GetCellTextHeight this=0x27a88ec5830 args=[10, 2, 1] -> 4.0218
+[call 316] GetCellVerMode this=0x27a88ec5830 args=[10, 2] -> 2
+[call 317] GetCellHorMode this=0x27a88ec5830 args=[10, 2] -> 1
+[call 318] GetCellTextHeight this=0x27a88ec5830 args=[10, 4, 1] -> 4.0218
+[call 319] GetCellVerMode this=0x27a88ec5830 args=[10, 4] -> 2
+[call 320] GetCellHorMode this=0x27a88ec5830 args=[10, 4] -> 1
+[call 321] GetCellTextHeight this=0x27a88ec5830 args=[10, 5, 1] -> 4.0218
+[call 322] GetCellVerMode this=0x27a88ec5830 args=[10, 5] -> 2
+[call 323] GetCellHorMode this=0x27a88ec5830 args=[10, 5] -> 1
+[call 324] GetRowsHeight this=0x27a88ec5830 args=[0, 10] -> 6930.9587
+[call 325] GetCellTextHeight this=0x27a88ec5830 args=[11, 2, 1] -> 4.0218
+[call 326] GetCellVerMode this=0x27a88ec5830 args=[11, 2] -> 2
+[call 327] GetCellHorMode this=0x27a88ec5830 args=[11, 2] -> 1
+[call 328] GetCellTextHeight this=0x27a88ec5830 args=[11, 4, 1] -> 4.0218
+[call 329] GetCellVerMode this=0x27a88ec5830 args=[11, 4] -> 2
+[call 330] GetCellHorMode this=0x27a88ec5830 args=[11, 4] -> 1
+[call 331] GetCellTextHeight this=0x27a88ec5830 args=[11, 5, 1] -> 4.0218
+[call 332] GetCellVerMode this=0x27a88ec5830 args=[11, 5] -> 2
+[call 333] GetCellHorMode this=0x27a88ec5830 args=[11, 5] -> 1
+[call 334] GetRowsHeight this=0x27a88ec5830 args=[0, 11] -> 7561.0458
+[call 335] GetCellTextHeight this=0x27a88ec5830 args=[12, 2, 1] -> 4.0218
+[call 336] GetCellVerMode this=0x27a88ec5830 args=[12, 2] -> 2
+[call 337] GetCellHorMode this=0x27a88ec5830 args=[12, 2] -> 1
+[call 338] GetCellTextHeight this=0x27a88ec5830 args=[12, 4, 1] -> 4.0218
+[call 339] GetCellVerMode this=0x27a88ec5830 args=[12, 4] -> 2
+[call 340] GetCellHorMode this=0x27a88ec5830 args=[12, 4] -> 1
+[call 341] GetCellTextHeight this=0x27a88ec5830 args=[12, 5, 1] -> 4.0218
+[call 342] GetCellVerMode this=0x27a88ec5830 args=[12, 5] -> 2
+[call 343] GetCellHorMode this=0x27a88ec5830 args=[12, 5] -> 1
+[call 344] GetColumnsWidth this=0x27a88ec5830 args=[0, -1] -> 0.0000
+[call 345] GetRowsHeight this=0x27a88ec5830 args=[0, -1] -> 0.0000
+[call 346] GetCellTextHeight this=0x27a88ec5830 args=[0, 0, 1] -> 4.0218
+[call 347] GetCellVerMode this=0x27a88ec5830 args=[0, 0] -> 2
+[call 348] GetCellHorMode this=0x27a88ec5830 args=[0, 0] -> 1
+[call 349] GetColumnsWidth this=0x27a88ec5830 args=[1, 2] -> 4695.9158
+[call 350] GetCellTextHeight this=0x27a88ec5830 args=[0, 1, 1] -> 4.0218
+[call 351] GetCellVerMode this=0x27a88ec5830 args=[0, 1] -> 2
+[call 352] GetCellHorMode this=0x27a88ec5830 args=[0, 1] -> 1
+[call 353] GetColumnsWidth this=0x27a88ec5830 args=[3, 4] -> 4758.3500
+[call 354] GetCellTextHeight this=0x27a88ec5830 args=[0, 3, 1] -> 4.0218
+[call 355] GetCellVerMode this=0x27a88ec5830 args=[0, 3] -> 2
+[call 356] GetCellHorMode this=0x27a88ec5830 args=[0, 3] -> 1
+[call 357] GetColumnsWidth this=0x27a88ec5830 args=[5, 5] -> 6256.6552
+[call 358] GetCellTextHeight this=0x27a88ec5830 args=[0, 5, 1] -> 4.0218
+[call 359] GetCellVerMode this=0x27a88ec5830 args=[0, 5] -> 2
+[call 360] GetCellHorMode this=0x27a88ec5830 args=[0, 5] -> 1
+[call 361] GetRowsHeight this=0x27a88ec5830 args=[2, 6] -> 3150.4358
+[call 362] GetCellTextHeight this=0x27a88ec5830 args=[2, 0, 1] -> 4.0218
+[call 363] GetCellVerMode this=0x27a88ec5830 args=[2, 0] -> 2
+[call 364] GetCellHorMode this=0x27a88ec5830 args=[2, 0] -> 1
+[call 365] GetColumnsWidth this=0x27a88ec5830 args=[1, 1] -> 1796.9062
+[call 366] GetCellTextHeight this=0x27a88ec5830 args=[2, 1, 1] -> 4.0218
+[call 367] GetCellVerMode this=0x27a88ec5830 args=[2, 1] -> 2
+[call 368] GetCellHorMode this=0x27a88ec5830 args=[2, 1] -> 1
+[call 369] GetColumnsWidth this=0x27a88ec5830 args=[3, 3] -> 1653.8782
+[call 370] GetCellTextHeight this=0x27a88ec5830 args=[2, 3, 1] -> 4.0218
+[call 371] GetCellVerMode this=0x27a88ec5830 args=[2, 3] -> 2
+[call 372] GetCellHorMode this=0x27a88ec5830 args=[2, 3] -> 1
+[call 373] GetRowsHeight this=0x27a88ec5830 args=[7, 10] -> 2520.3486
+[call 374] GetCellTextHeight this=0x27a88ec5830 args=[7, 0, 1] -> 4.0218
+[call 375] GetCellVerMode this=0x27a88ec5830 args=[7, 0] -> 2
+[call 376] GetCellHorMode this=0x27a88ec5830 args=[7, 0] -> 1
+[call 377] GetCellTextHeight this=0x27a88ec5830 args=[7, 1, 1] -> 4.0218
+[call 378] GetCellVerMode this=0x27a88ec5830 args=[7, 1] -> 2
+[call 379] GetCellHorMode this=0x27a88ec5830 args=[7, 1] -> 1
+[call 380] GetCellTextHeight this=0x27a88ec5830 args=[7, 3, 1] -> 4.0218
+[call 381] GetCellVerMode this=0x27a88ec5830 args=[7, 3] -> 2
+[call 382] GetCellHorMode this=0x27a88ec5830 args=[7, 3] -> 1
+[call 383] GetRowsHeight this=0x27a88ec5830 args=[11, 12] -> 1260.1743
+[call 384] GetCellTextHeight this=0x27a88ec5830 args=[11, 0, 1] -> 4.0218
+[call 385] GetCellVerMode this=0x27a88ec5830 args=[11, 0] -> 2
+[call 386] GetCellHorMode this=0x27a88ec5830 args=[11, 0] -> 1
+[call 387] GetCellTextHeight this=0x27a88ec5830 args=[11, 1, 1] -> 4.0218
+[call 388] GetCellVerMode this=0x27a88ec5830 args=[11, 1] -> 2
+[call 389] GetCellHorMode this=0x27a88ec5830 args=[11, 1] -> 1
+[call 390] GetCellTextHeight this=0x27a88ec5830 args=[11, 3, 1] -> 4.0218
+[call 391] GetCellVerMode this=0x27a88ec5830 args=[11, 3] -> 2
+[call 392] GetCellHorMode this=0x27a88ec5830 args=[11, 3] -> 1
+>>> ExplodeOrDraw2d this=0x27a88ec5848
+  [bad sheet] this=0x27a88ec5848 ncol=1691061 nrow=1691062 (跳过)
+  ...20s, calls=392
+  ...25s, calls=392
+  ...30s, calls=392
+  ...35s, calls=392
+  ...40s, calls=392
+  ...45s, calls=392
+  ...50s, calls=392
+  ...55s, calls=392
+  ...60s, calls=392
+  ...65s, calls=392
+  ...70s, calls=392
+  ...75s, calls=392
+  ...80s, calls=392
+  ...85s, calls=392
+  ...90s, calls=392
+=== done, calls=392 ===
