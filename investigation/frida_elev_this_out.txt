@@ -1,0 +1,139 @@
+attached 31104
+INFO base=5f0000
+--- ready, 90s: 天正 ZOOM E ---
+loaded, 90s window...
+  ...15s
+>>> this=0x27241b13e78 vtable=0xcf5de8 isAcDbEntity=False isTEntityBase=True
+    子对象 vtable @ off=-24 (0xcf5840)
+    子对象 vtable @ off=+0 (0xcf5de8)
+    字段 this=0x27241b13e78:
+      +0x170 = 560.9523
+      +0x178 = 0.0000
+      +0x180 = 0.0000
+      +0x188 = 13.2000
+      +0x190 = 7.0000
+      +0x198 = 7.0000
+      +0x1a0 = -1000.0000
+      +0x1a8 = 0.0000
+      +0x1b0 = 0.0000
+      +0x1b8 = 0.0000
+      +0x1c0 = 0.0000
+      +0x1c8 = 0.0000
+>>> this=0x27241b12198 vtable=0xcf5de8 isAcDbEntity=False isTEntityBase=True
+    子对象 vtable @ off=-24 (0xcf5840)
+    子对象 vtable @ off=+0 (0xcf5de8)
+    字段 this=0x27241b12198:
+      +0x170 = -10665.8980
+      +0x178 = 0.0000
+      +0x180 = 0.0000
+      +0x188 = 12.4800
+      +0x190 = 7.0000
+      +0x198 = 7.0000
+      +0x1a0 = -1000.0000
+      +0x1a8 = 0.0000
+      +0x1b0 = 0.0000
+      +0x1b8 = 0.0000
+      +0x1c0 = 0.0000
+      +0x1c8 = 0.0000
+>>> this=0x27241ae6458 vtable=0xcf5de8 isAcDbEntity=False isTEntityBase=True
+    子对象 vtable @ off=-24 (0xcf5840)
+    子对象 vtable @ off=+0 (0xcf5de8)
+    字段 this=0x27241ae6458:
+      +0x170 = -13696.6284
+      +0x178 = 0.0000
+      +0x180 = 0.0000
+      +0x188 = 11.7300
+      +0x190 = 7.0000
+      +0x198 = 7.0000
+      +0x1a0 = -1000.0000
+      +0x1a8 = 0.0000
+      +0x1b0 = 0.0000
+      +0x1b8 = 0.0000
+      +0x1c0 = 0.0000
+      +0x1c8 = 0.0000
+>>> this=0x27241ae5e28 vtable=0xcf5de8 isAcDbEntity=False isTEntityBase=True
+    子对象 vtable @ off=-24 (0xcf5840)
+    子对象 vtable @ off=+0 (0xcf5de8)
+    字段 this=0x27241ae5e28:
+      +0x170 = -13696.6284
+      +0x178 = 0.0000
+      +0x180 = 0.0000
+      +0x188 = 11.7300
+      +0x190 = 7.0000
+      +0x198 = 7.0000
+      +0x1a0 = -1000.0000
+      +0x1a8 = 0.0000
+      +0x1b0 = 0.0000
+      +0x1b8 = 0.0000
+      +0x1c0 = 0.0000
+      +0x1c8 = 0.0000
+>>> this=0x27241ae6038 vtable=0xcf5de8 isAcDbEntity=False isTEntityBase=True
+    子对象 vtable @ off=-24 (0xcf5840)
+    子对象 vtable @ off=+0 (0xcf5de8)
+    字段 this=0x27241ae6038:
+      +0x170 = -18850.9320
+      +0x178 = 0.0000
+      +0x180 = 0.0000
+      +0x188 = 11.7300
+      +0x190 = 7.0000
+      +0x198 = 7.0000
+      +0x1a0 = -1000.0000
+      +0x1a8 = 0.0000
+      +0x1b0 = 0.0000
+      +0x1b8 = 0.0000
+      +0x1c0 = 0.0000
+      +0x1c8 = 0.0000
+>>> this=0x27241ae6248 vtable=0xcf5de8 isAcDbEntity=False isTEntityBase=True
+    子对象 vtable @ off=-24 (0xcf5840)
+    子对象 vtable @ off=+0 (0xcf5de8)
+    字段 this=0x27241ae6248:
+      +0x170 = -23956.7357
+      +0x178 = 0.0000
+      +0x180 = 0.0000
+      +0x188 = 11.7300
+      +0x190 = 7.0000
+      +0x198 = 7.0000
+      +0x1a0 = -1000.0000
+      +0x1a8 = 0.0000
+      +0x1b0 = 0.0000
+      +0x1b8 = 0.0000
+      +0x1c0 = 0.0000
+      +0x1c8 = 0.0000
+>>> this=0x27241ae4568 vtable=0xcf5de8 isAcDbEntity=False isTEntityBase=True
+    子对象 vtable @ off=-24 (0xcf5840)
+    子对象 vtable @ off=+0 (0xcf5de8)
+    字段 this=0x27241ae4568:
+      +0x170 = -13696.6284
+      +0x178 = 0.0000
+      +0x180 = 0.0000
+      +0x188 = 11.7300
+      +0x190 = 7.0000
+      +0x198 = 7.0000
+      +0x1a0 = -1000.0000
+      +0x1a8 = 0.0000
+      +0x1b0 = 0.0000
+      +0x1b8 = 0.0000
+      +0x1c0 = 0.0000
+      +0x1c8 = 0.0000
+>>> this=0x27241ae3908 vtable=0xcf5de8 isAcDbEntity=False isTEntityBase=True
+    子对象 vtable @ off=-24 (0xcf5840)
+    子对象 vtable @ off=+0 (0xcf5de8)
+    字段 this=0x27241ae3908:
+      +0x170 = -18667.9320
+      +0x178 = 0.0000
+      +0x180 = 0.0000
+      +0x188 = 11.7300
+      +0x190 = 7.0000
+      +0x198 = 7.0000
+      +0x1a0 = -1000.0000
+      +0x1a8 = 0.0000
+      +0x1b0 = 0.0000
+      +0x1b8 = 0.0000
+      +0x1c0 = 0.0000
+      +0x1c8 = 0.0000
+  ...30s
+  ...45s
+  ...60s
+  ...75s
+  ...90s
+=== done ===

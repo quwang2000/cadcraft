@@ -1,0 +1,27 @@
+attached 31104
+INFO base=5f0000
+--- ready, 90s: 天正 ZOOM E / REGENALL ---
+loaded, 90s window...
+  ...15s
+SCRIPT ERROR: Error: access violation accessing 0xffffffffffffffff Error: access violation accessing 0xffffffffffffffff
+    at onLeave (/script1.js:25:56)
+SCRIPT ERROR: Error: access violation accessing 0xffffffffffffffff Error: access violation accessing 0xffffffffffffffff
+    at onLeave (/script1.js:25:56)
+SCRIPT ERROR: Error: access violation accessing 0xffffffffffffffff Error: access violation accessing 0xffffffffffffffff
+    at onLeave (/script1.js:25:56)
+SCRIPT ERROR: Error: access violation accessing 0xffffffffffffffff Error: access violation accessing 0xffffffffffffffff
+    at onLeave (/script1.js:25:56)
+SCRIPT ERROR: Error: access violation accessing 0xffffffffffffffff Error: access violation accessing 0xffffffffffffffff
+    at onLeave (/script1.js:25:56)
+SCRIPT ERROR: Error: access violation accessing 0xffffffffffffffff Error: access violation accessing 0xffffffffffffffff
+    at onLeave (/script1.js:25:56)
+SCRIPT ERROR: Error: access violation accessing 0xffffffffffffffff Error: access violation accessing 0xffffffffffffffff
+    at onLeave (/script1.js:25:56)
+SCRIPT ERROR: Error: access violation accessing 0xffffffffffffffff Error: access violation accessing 0xffffffffffffffff
+    at onLeave (/script1.js:25:56)
+  ...30s
+  ...45s
+  ...60s
+  ...75s
+  ...90s
+=== done ===
