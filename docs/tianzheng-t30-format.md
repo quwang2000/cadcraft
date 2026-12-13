@@ -306,3 +306,45 @@ TDReadDouble(version, flag, filer, out) {
 `TDbEvacuationPath(疏散路径)、TDbFloorRect(地面矩形)、TDbDormer(天窗)、TDbCamera(相机)、TDbWallPatch(墙补丁)、TDbPolyPathEnt(多段路径实体，基类)、TDbRegion(区域)、TDbStep(踏步)、TDbSlope(坡)、TDbSymbCut(剖切符号)、TDbSymbNorthThumb(指北针)、TDbSymbRupture(折断符号)、TDbSymbSymmetry(对称符号)、TDbSymbWithText(带文字符号，基类)、TDbStruEntityBase(结构实体基类，无版本门控)`
 
 > 重构 CADCraft 时这些实体只需基类链，无需额外字段解析。
+
+## 13. 符号类 + 结构类字段字典
+
+### 符号类继承树（挂在 TDbSymbWithText 空基类下）
+```
+TDbSymbWithText(空) → TDbSymbArrow / Composing(空) / Coord / DrawingIndex(空)
+                    / Elevation / IndexPointer / Modi / MultiLeader / Section
+TDbInSight（独立，走原生 filer vtable，不用 TgDataEncrypt）
+```
+
+- **TDbSymbArrow**(0x1c37fa00,≤7)：`+0x178`u32类型 / `+0x180`poly箭头多边形 / `+0x210`str主文字 / `+0x218`pt3文字位置 / `+0x230`f64比例 / `+0x238`u32 / `+0x240`f64 / `+0x248`bool / `+0x250`str第二文字 / `+0x258`pt3第二位置
+- **TDbSymbCoord**(0x1c3801d0,≤7)：`+0x180/+0x198/+0x1b0`pt2原点/第二点/转向点 / `+0x1d0/+0x1d8`f64比例 / `+0x1e0`pt2文字点 / `+0x200`str文字
+- **TDbSymbIndexPointer**(0x1c381030,≤5)：pt2×2 + f64×3 + str×4 + str[]列表×2 + poly轮廓 + hp线型
+- **TDbSymbModi**(0x1c3817c0,≤4)：`+0x178`poly剖切线 / f64×2 + u8 + str + pt3 + poly[]列表 + str×5
+- **TDbSymbMultiLeader**(0x1c381b70,≤7)：u32 + pt2 + f64 + u8 + str×2 + pt3[]引线点列表 + f64×3 + pt2 + pt3×2
+- **TDbSymbSection**(0x1c382700,≤3)：u8 + f64 + pt2[]列表 + str×2 + pt2×4 + f64×4 + u16×2 + hp文字样式 + pt3[]列表
+- **TDbInSight**(0x1c10c060)：原生 filer（u8类型 + str×2 + pt3 + f64×3 + u32 + u8 + 条件str×3）
+
+### 结构类继承树（挂在 TDbStruEntityBase 空基类下，委托嵌套 TEntityBase@0x18）
+```
+TDbStruEntityBase(空) → ReinIndexDim / FloorSlab / Hanger / Hole / NodePoint
+                      / PlainNumber / ReinBar(空) / SectStair / Stirrup
+                      / SymbFocus / SymbInsitu / WColuSect
+TDbBaseWall → TDbStruBeam（梁派生自墙基类！）
+```
+
+- **TDbStruBeam**(0x1c13bb30)：hp×18 + u16×2 + u8×5 + f64×10 + pt3 + str×4（截面/钢筋/材质/填充）
+- **TDbStruFloorSlab**(0x1c158b00,≤3)：pt3[]边界(带高程) + f64×3 + u8×2 + u16 + str×3 + sp[]×3组 + hp×5
+- **TDbStruHole**(0x1c15f530,≤4)：pt3[]边界 + pt3 + vec3 + f64多 + sp + str + hp + u8×2
+- **TDbStruHanger**(0x1c15d600,≤3)：pt3 + hp + f64文字高 + vec3×2 + f64宽×2/比例 + str + u8×2
+- **TDbStruStirrup**(0x1c187480,≤3)：pt3 + hp + f64 + vec3×2 + f64宽/比例 + str + u8×4
+- **TDbStruNodePoint**(0x1c163ab0,≤2)：sp[] + hp×5 + u8类型/层 + str + pt3[]列表
+- **TDbStruPlainNumber**(0x1c166ce0,≤2)：pt3×2 + hp + f64×2 + str + u8×2
+- **TDbStruWColuSect**(0x1c1a2fd0,≤1)：f64×2 + pt3 + f64比例 + u16×2 + str×3
+- **TDbStruSectStair**(0x1c17c090,≤3)：hp×2 + pt3×2 + u8 + f64×20截面参数 + sp×2 + f64×3 + str×2
+- **TDbStruSymbFocus**(0x1c18e330,≤3)：hp + u16 + str×9 + pt3×3 + f64×5 + u8×4 + hp×2
+- **TDbStruSymbInsitu**(0x1c192820,≤2)：pt3 + f64 + hp + vec3 + pt3 + f64 + u8×2 + u16 + str×7
+- **TDbStruSelfBase**(0x1c17fe60,≤2)：poly截面 + pt3 + u8截面类型 + f64×5 + str + u32[]列表
+
+> **关键**：结构类 v1 走属性字典（vtable 0x738/0x740/0x758/0x760/0x768/0x770 按名字 "Style"/"Text"/"COLOR"/"Width"/"Scale" 读），v2+ 走 TDRead* 显式 offset；两者对象内存布局一致，语义可从 v1 属性名对应。
+
+**至此 tch_kernal.arx 建筑+结构+符号全部实体（约 60 类）字段字典摸清。**
