@@ -311,11 +311,13 @@ TDReadDouble(version, flag, filer, out) {
 
 ### 符号类继承树（挂在 TDbSymbWithText 空基类下）
 ```
-TDbSymbWithText(空) → TDbSymbArrow / Composing(空) / Coord / DrawingIndex(空)
+TDbSymbWithText(空) → TDbSymbArrow / Composing / Coord / DrawingIndex
                     / Elevation / IndexPointer / Modi / MultiLeader / Section
 TDbInSight（独立，走原生 filer vtable，不用 TgDataEncrypt）
 ```
 
+- **TDbSymbComposing**(0x1c37fdb0,≤4)——**做法引注/构成符号**：`+0x178`u8箭头样式 / `+0x1b0`str做法文字内容 / `+0x180/+0x198`pt2×2 / `+0x1b8/+0x1c0/+0x1c8/+0x1d0/+0x1d8/+0x1e8`f64×6 / `+0x1e0/+0x1f0`u8×2
+- **TDbSymbDrawingIndex**(0x1c380760,≤3)——**图纸索引符号**：`+0x178`pt2 / `+0x190/+0x1a0/+0x1d0/+0x1d8/+0x1e0/+0x198`f64×6 / `+0x1a8/+0x1b0/+0x1c8`str×3 / `+0x1c0`hp文字样式 / `+0x1b8/+0x1b9`u8×2
 - **TDbSymbArrow**(0x1c37fa00,≤7)：`+0x178`u32类型 / `+0x180`poly箭头多边形 / `+0x210`str主文字 / `+0x218`pt3文字位置 / `+0x230`f64比例 / `+0x238`u32 / `+0x240`f64 / `+0x248`bool / `+0x250`str第二文字 / `+0x258`pt3第二位置
 - **TDbSymbCoord**(0x1c3801d0,≤7)：`+0x180/+0x198/+0x1b0`pt2原点/第二点/转向点 / `+0x1d0/+0x1d8`f64比例 / `+0x1e0`pt2文字点 / `+0x200`str文字
 - **TDbSymbIndexPointer**(0x1c381030,≤5)：pt2×2 + f64×3 + str×4 + str[]列表×2 + poly轮廓 + hp线型
