@@ -309,9 +309,14 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
             if t.class_name == "TCH_ELEVATION" {
                 for tx in &t.texts {
                     let h = tx.height * 2.5;
-                    let pa = Vec2::new(tx.x - h, tx.y - h);
-                    let pb = Vec2::new(tx.x - h, tx.y);
-                    let pc = Vec2::new(tx.x, tx.y - h);
+                    // 负标高（数值带 - 号）三角形朝下（直角在上、斜边右下），正标高朝上
+                    // （直角在下、斜边右上）。直角顶点=测量点，直角边水平向右 + 竖直。
+                    let neg = tx.text.trim_start().starts_with('-');
+                    let (pa, pb, pc) = if neg {
+                        (Vec2::new(tx.x - h, tx.y + h), Vec2::new(tx.x, tx.y + h), Vec2::new(tx.x - h, tx.y))
+                    } else {
+                        (Vec2::new(tx.x - h, tx.y - h), Vec2::new(tx.x, tx.y - h), Vec2::new(tx.x - h, tx.y))
+                    };
                     stroke(b, &[pa, pb, pc, pa]);
                 }
             }
