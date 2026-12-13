@@ -11,7 +11,7 @@ fn main() {
     let ta = read_tianzheng(&bytes).unwrap();
     let mut shown = 0;
     for e in &ta {
-        if e.dxf_class != "cn:TDbText" && e.dxf_class != "TCH_TEXT" {
+        if e.dxf_class != "cn:TDbText" && e.dxf_class != "TCH_TEXT" && e.dxf_class != "TCH_AXIS_LABEL" && e.dxf_class != "cn:TDbAxisLabelSet" {
             continue;
         }
         // 用 acadrust 解 graphic_data 的 type 38 record

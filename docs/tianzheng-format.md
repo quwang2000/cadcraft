@@ -647,3 +647,18 @@ dwgOutFields=0x1c385e10，字段写入 sub_1c385e44，序列化顺序：
 - 所有符号类 dwgOutFields 都「函数头调基类 → 截断在首间接调用 → 字段写入在 sub_<addr+0x34>」。
 - 版本>15 全部走 TDWriteItem@TgDataEncrypt(加密 text流)，类型 r8=this+0x120 字节。
 - 文字内容一律 TACString 经 TDWriteString(明文) 写 text 流；几何 TGGePoly2D 用 WritePoly2D。
+
+### 14.6 对齐码枚举（文字渲染钥匙，2026-12-13）
+
+- **GetShowExtents@TDbMText(0x1c39e470)** 的对齐码 switch（native_function_study 伪代码，sys25）：
+  - `GetAlignment` 返回 TextAlignment 枚举（读 `[rbx+0x180]`），`alignment - 10` 分 case：
+    - **10** = 位置点原样（左对齐，位置点 = 左边界）
+    - **11** = 位置点 + (位置点X − 宽度) × 法向 × 0.5（右对齐）
+    - **12** = 位置点 + (位置点X − 宽度) × 法向 × 1.0（居中）
+    - **14** = 位置点原样（同 10，左对齐）
+  - 位置点 = `[rbx+0x150/0x158/0x160]`，宽度 = GetShowWidth，法向 = 垂直文字方向。
+  - 缩放常量 `0x1c6ac940 = 0.5`（f64，case 11 的 ×0.5）。
+  - 末尾：位置点+宽度 → TGGeRectAngle → AsPoly2D → TransformBy(旋转矩阵)。
+- **落地 draw.rs（HEAD 8faf1ca0）**：`10/14→HAlign::Left、11→Right、12→Center`，垂直固定 `VAlign::Top`（GetShowExtents 只有水平对齐 switch，无垂直）。
+- **对齐码读取的两个障碍**：①报存格式 type38 proxy graphics **丢失对齐码**（对齐码是实体字段 `[rbx+0x180]`，不进 type38 payload）→ 报存只能默认左对齐；②真正格式对齐码在 tail[3]，但 tail 切分错位（实测 `"472"`>255 非 byte）→ 需 Frida 动态读 `[rbx+0x180]` 验证枚举 + 定 tail 真实 offset。
+- 证据：ev_008f64af（GetShowExtents 伪代码）/ ev_c059bff5（0x1c6ac940=0.5）；finding fnd_1。
