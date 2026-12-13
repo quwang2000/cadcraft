@@ -376,3 +376,43 @@ TDbBaseWall → TDbStruBeam（梁派生自墙基类！）
 - CData 系列 18 个（CDataBase/Floor/Slab/WallBeam/WallBody/WallCol/ReinFlr 等，0x1c005440~0x1c020e50）
 - COBeam 系列 8 个（COBeamCnt/Floor/Project/Seg/Span 等，0x1c022340~0x1c02bcb0）
 - 这些是结构专业的墙/柱/梁/板数据类，非天正图形实体，CADCraft 读图一般不需要。
+
+## 15. 其余 arx 结论（整个 sys24x64 文件夹逆完）
+
+| arx | 结论 |
+|---|---|
+| tch_annotate.arx | **无自有实体**，全 @thunk 导入 tch_kernal（标注实体 TDbText/TDbMText/TDbDimension 等在 kernal） |
+| tch_interior.arx | **无自有实体**，复用 tch_kernal（TDbCurveMesh/TDbNetshelf/TDbOpeningSlot） |
+| tch_structure.arx | **无本地序列化**，@thunk 导入 tch_kernal（TDbVertSlab/TDbWall） |
+| tch_3dsolids.arx | **无本地序列化**，导入 tch_kernal（CSolidData/TDbLandform） |
+| tch3_kernal.arx | 无实体类（小型工具模块） |
+| tch_siteplan.arx | **10 实体有自有字段**（见下） |
+| tch_pipewire.arx | **32 剩余实体字段**（见下） |
+
+### tch_siteplan（场地，ImageBase 0x1c000000，无版本门控，走原生 filer vtable 非 TDRead*）
+**读写槽位成对**（write=read+8）：0x108/0x110=i32、0x188/0x190=f64、0x198/0x1a0=Point2d、0x1a8/0x1b0=Point3d、0x1f8/0x200=i64。
+- **TDbLayoutLegend**(0x1c057f50)：Point2d×5(+0x158/170/188/1a0/1d0) + i32×3(+0x150/154/210) + f64(+0x1e8) + Point2d(+0x1f0)
+- **TDbRoadEntity**(0x1c05cc30)：f64(+0x150 路宽)
+- **TDbArcRoadEntity**(0x1c05cb40)：Point2d×3(+0x158/168/178)
+- **TDbLineRoadEntity**(0x1c05cbc0)：Point2d×2(+0x158/168)
+- **TDbUnderGroundRamp**(0x1c05ece0)：i64×2(+0x158/160)
+- 空字段：TDbParking/ParkingSpace/PlaceTree/ArcLandScapeEntity/LineLandScapeEntity
+
+### tch_pipewire 剩余 32 实体（机电设备/标注）
+- **TDbPipeAttachment**(0x1c008b50,≤2)：u8 + Point3d + Vector3d + 软指针
+- **TDbAirLets**(0x1c00b740,≤2)：u8 + f64×5
+- **TDbDoubleLinePipe**(0x1c01bf60,≤3)：u16 + f64×5 + 硬指针
+- **TDbDoubleLinePipeReducer**(0x1c025b30,≤2)：f64×9 + Point3d + i16×2 + f64 + i16 + f64 + string
+- **TDbFan**(0x1c04c650,≤2)：f64×4；**TDbFanCoil**/Pool/AirLets/WaterAllot 同构 f64×4~5
+- **TDbFireExtinguisher**(0x1c04eb70)：**纯旧格式无加密**，string×2 + Point3d×2 + Vector3d + f64×4 + i32×5 + ObjectId×3 + u16 + u8
+- **TDbFloorPipe**(0x1c06b4e0,≤5)：Point3d×2 + u16×2 + f64×5 + 版本>2 追加 f64×6+bool+u16；大量 GFD 扩展字段兜底
+- **TDbPump**(0x1c0e9190,≤4)：f64×6 + string×4 + f64
+- **TDbRadiator**(0x1c0effe0,≤4)：Point3d×2 + f64×5 + bool×2 + u8×3 + f64×2 + 硬指针 + 版本>1 追加 f64×4+string×2+u8 + 版本>3 追加 u16×2+string×2
+- **TDbSumpPit**(0x1c0fed60,≤1)：Point3d + u8×5 + bool×5 + f64×21 + 硬指针×6 + string×4 + 数组×2 + u16
+- **TDbWaterTank**(0x1c14a750,≤3)：Point3d×7 + bool×2 + u8×4 + f64×12 + 硬指针×2 + string
+- **TDbWell**(0x1c153fd0,≤3)：string + Point3d + f64×3 + bool + 硬指针
+- **TDbVerticalSection**(0x1c1261e0,≤4)：Point3d + u16×3 + f64×4 + 硬指针×4 + string + TWellData 数组
+- **TDbMTextNew**(0x1c0999c0)：bool + f64×2；**TDbPipeLabel**/PipeText/CircleText/WellDim/PipeMultDim/Stake 等标注类同构（Point2d/f64/string + 内嵌 TLabelStyle）
+- 其余（TDbFlangeFitting/CableTrench/IDEntity/LowVoltSys/PipeCanal/SysSheet/WireDimNew/EquipDimNew/EquipmentDim 等）字段已逆，完整清单见证据 ledger。
+
+> **版本门控双层**：外层 `>N → eInvalidVersion(0x12d)`；内层 `≤1`（或 ≤2/≤3）裸读 vs `>1` 加密读。字段偏移/类型两组一致，仅读写机制不同。字符串统一 `sub_1c024960`（readString→TWCString）。硬/软指针旧版 vtable 0x88/0x98（AcDbObjectId），新版 TDReadItem。
