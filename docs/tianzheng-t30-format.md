@@ -174,3 +174,31 @@ TDReadDouble(version, flag, filer, out) {
 ```
 
 **字段提取规则**：每个 `TDRead*@TgDataEncrypt` 调用 = 一个字段，类型由函数名定（Double→f64、Item(byte/ushort/uint)→u8/u16/u32、Int8/16/32/64、Bool→bool、HardPointerId/SoftPointerId→句柄、Item(Point3d)→3×f64、Item(AcDbSoftPointerId)→句柄）。offset 由伪代码的 `lea r9, [this+N]` 参数定。
+
+## 11. 核心实体字段字典（Frida 汇编精确提取）
+
+### TDbText（文字，0x1c3a7520，版本门控）
+| offset | 类型 | 字段 |
+|---|---|---|
+| +0x150 | TACString(5fe470) | 文字内容 |
+| +0x158 | Point3d(0xa9dec0) | 位置点 |
+| +0x170 | double(0xa9d4a0) | 字高 |
+| +0x178 | double(0xa9d4a0) | 旋转角 |
+| +0x180 | HardPointerId(0xa9d5d0) | 样式ID |
+| +0x18c | byte(0xa9da60) | 标志 |
+| +0x190 | SoftPointerId(0xa9de60) | 关联软指针 |
+| +0x198 | SoftPointerId(0xa9de60) | 关联软指针 |
+
+> 对齐码 `+0x188`（GetAlignment 读 `[rcx+0x188]`）不在 dwgInFields 固定字段，在字段容器 TEntityFields 里。
+
+### TDbColumn（柱，0x1c0eca30，版本 ≤10）
+| offset | 类型 | 字段 |
+|---|---|---|
+| — | Point3d(0xa9dec0) | 柱位置点 |
+| +0x1f0 | double(0xa9d4a0) | 柱高 |
+| — | byte(0xa9da60) ×3 | 标志 |
+| — | SoftPointerId(0xa9de60) | 关联软指针 |
+| +0x318 | ushort(0xa9db80) | 截面参数 |
+| +0x320 | HardPointerId(0xa9d5d0) | 硬指针 |
+
+> 加密读函数地址映射：0xa9d4a0=TDReadDouble、0xa9da60=TDReadItem(byte)、0xa9db80=TDReadItem(ushort)、0xa9dca0=TDReadItem(uint)、0xa9dec0=TDReadItem(Point3d)、0xa9de60=TDReadItem(SoftPointerId)、0xa9d5d0=TDReadHardPointerId、0xa9e220=解析转换、0x5fe470=读TACString。
