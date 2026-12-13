@@ -325,14 +325,15 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
             // 尺寸标注）左对齐、position 即基线（偏离尺寸线的距离由 position 决定）。
             if b.opts.text {
                 for tx in &t.texts {
-                    // 对齐码 → horz/vert。天正对齐码是 int32 枚举（GetAlignment 读 +0x188，
-                    // GetShowExtents switch 10/11/12/14），不是「低字节 horz + 高字节 vert」打包。
-                    // tail[3] 实测 214/11/76 等（枚举值），默认 214 = 左对齐（多行文本默认左上）。
-                    // 枚举→对齐的精确映射待逆向，这里默认左对齐+顶部（避免把左对齐误判成居中）。
-                    let horz = tx.alignment & 0x0f;
-                    let vert = tx.alignment >> 4;
-                    let halign = match horz { 0 => cadcraft_doc::HAlign::Left, 2 => cadcraft_doc::HAlign::Right, _ => cadcraft_doc::HAlign::Left };
-                    let valign = match vert { 1 => cadcraft_doc::VAlign::Bottom, 2 => cadcraft_doc::VAlign::Middle, 3 => cadcraft_doc::VAlign::Top, _ => cadcraft_doc::VAlign::Top };
+                    // 对齐码枚举（TextAlignment，GetShowExtents@TDbMText 0x1c39e470 的 switch 逆向）：
+                    // 10=左对齐(位置点原样)、11=右对齐(偏移×0.5)、12=居中(偏移×1.0)、14=左对齐。
+                    // 天正对齐码只影响水平对齐，垂直对齐固定顶部（GetShowExtents 无垂直 switch）。
+                    let halign = match tx.alignment {
+                        11 => cadcraft_doc::HAlign::Right,
+                        12 => cadcraft_doc::HAlign::Center,
+                        _ => cadcraft_doc::HAlign::Left, // 10 / 14 / 默认
+                    };
+                    let valign = cadcraft_doc::VAlign::Top;
                     // type 38 的 x/y 是「对齐参考点」（天正渲染时做对齐变换），不是插入点。
                     // 这里对齐点 = x/y 本身，配合 halign/valign（默认左对齐+顶部）让文字框左
                     // 上角落在 x/y。旧的 +height/2 把左边界推到了 x+h/2，是定位偏移的根因。
