@@ -201,4 +201,14 @@ TDReadDouble(version, flag, filer, out) {
 | +0x318 | ushort(0xa9db80) | 截面参数 |
 | +0x320 | HardPointerId(0xa9d5d0) | 硬指针 |
 
-> 加密读函数地址映射：0xa9d4a0=TDReadDouble、0xa9da60=TDReadItem(byte)、0xa9db80=TDReadItem(ushort)、0xa9dca0=TDReadItem(uint)、0xa9dec0=TDReadItem(Point3d)、0xa9de60=TDReadItem(SoftPointerId)、0xa9d5d0=TDReadHardPointerId、0xa9e220=解析转换、0x5fe470=读TACString。
+> 加密读函数地址映射：0xa9d4a0=TDReadDouble、0xa9da60=TDReadItem(byte)、0xa9db80=TDReadItem(ushort)、0xa9dca0=TDReadItem(uint)、0xa9dec0=TDReadItem(Point3d)、0xa9de60=TDReadItem(SoftPointerId)、0xa9d5d0=TDReadHardPointerId、0xa9de70=TDReadItem(Point2d)、0xa9e220=解析转换、0x5fe470=读TACString。
+
+### TDbSymbElevation（标高，0x1c380b30，继承 TDbSymbWithText）
+| 顺序 | 类型 | 字段 |
+|---|---|---|
+| 1 | byte(TDReadItem) | 标志（bit2=HasBaseLine, bit3=HasLeader） |
+| 2 | Point2d(TDReadItem 0xa9de70) | 顶点/测量点 |
+| 3 | double ×4(TDReadDouble) | 基线长度、引线长度、几何参数 |
+| 4 | byte(TDReadItem) | 标志 |
+| 5 | Point2d ×2(TDReadItem) | ECS 原点/方向 |
+| — | 后处理 | SetTextPoint/SetStandard/SetAtLineSide/SetArchElev/SetUpDownTextElev/Change2T9ElevText 推导文字位置与格式 |
