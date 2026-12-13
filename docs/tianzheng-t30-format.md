@@ -226,3 +226,22 @@ TDReadDouble(version, flag, filer, out) {
 | 8 | TWCString | 尺寸文字 |
 | 9 | SoftPointerId | 软指针 |
 | 10 | double ×N（IsAngular 分支） | 角度/线性参数 |
+
+### TDbOpening（门窗，0x1c2e3110，135 调用）
+| 顺序 | 类型 | 字段 |
+|---|---|---|
+| 1 | Point3d | 门窗位置 |
+| 2 | double ×4 | 宽/高/离地高/其他尺寸 |
+| 3 | byte ×2 + double | 标志/尺寸 |
+| 4 | HardPointerId ×2 | 样式 |
+| 5 | Point3d + SoftPointerId + ushort | 第二位置/关联 |
+| 6 | XBayWindow::dwgInFields | 飘窗子对象 |
+| 7 | TDPtrList<TAecSpaceWall> | 关联墙体列表 |
+| 8 | HardPointerId ×5 | 样式/图层 |
+| 9 | double ×4 + ushort + Point2d ×2 | 几何参数 |
+| 10 | TGGeCurveSegment | 门窗几何曲线段 |
+| 11 | Int32 + ushort + bool | 类型/标志 |
+| 12 | TWCString | 门窗编号文字 |
+| 13 | double ×5 + SoftPointerId + Int32 + Point3d + HardPointerId | 尺寸标注/编号位置 |
+
+> 门窗编号（如「FM乙1022」）在 TWCString 字段（序列化文字，非 type38 图元）。
