@@ -281,3 +281,28 @@ TDReadDouble(version, flag, filer, out) {
 
 ### TDbDrawingName（图名，0x1c2a6850，版本>3）
 `+0x150`Point3d位置 / `+0x168`string图名 / `+0x170`string图号 / `+0x178..0x198`f64×5 / `+0x1a0/+0x1a8`HardPointerId / `+0x1b0`bool / `+0x1c0`Point3d
+
+### TDbDimension（尺寸标注，0x1c28e9d0，版本≤4）
+`+0x150`Point3d定义点 / `+0x168/+0x170`f64尺寸值 / `+0x188`HardPointerId样式 / `+0x190`double列表 / `+0x218`u16标志 / `+0x1d0`点数组 / `+0x220`字符串数组 / `+0x210`SoftPointerId / `+0x178/+0x180`f64角度附加
+
+### TDbEdgeComp（边缘构件，0x1c0f63a0，版本≤2）
+`+0x200`Point3d基点 / `+0x218`Poly2D轮廓 / `+0x2a8`f64厚度 / `+0x2b8`u32类型 / `+0x2c0`Poly2D轮廓2 / `+0x368/+0x350`Point3d / `+0x380`f64 / `+0x388`string文字 / `+0x390`HardPointerId / `+0x3f8`EdgeColInfo数组
+
+### TDbLandform（地形，0x1c2bea80，版本≤3）
+`+0x150`Poly2D地形轮廓 / f64标高→SetElevation / `+0x1e0`嵌套轮廓列表 / `+0x220/+0x228`f64 / `+0x230/+0x232`u16 / `+0x234`u32
+
+### TDbPolyCurveEnt（多段曲线实体，0x1c50fcc0，版本≤1）
+`+0x150`SoftPointerId / `+0x158`点列表(Point3d+double) / bool→SetCurGrip夹点 / `+0x1e8`Vector3d方向
+
+### TDbOpeningSlot（门窗槽，0x1c2f5270，版本≤3）
+`+0x150`点列表 / `+0x1e0`SoftPointerId / `+0x1e8/+0x1ec/+0x1f0`enum / `+0x1f4`bool / `+0x1f8..0x248`f64×11尺寸 / `+0x250`u16 / `+0x252`u16 / `+0x258/+0x260`HardPointerId
+
+### TDbSectionPathSign（剖面路径符号，0x1c118c60，版本≤2）
+`+0x158/+0x170`Point3d起终点 / `+0x188`Vector3d方向 / `+0x1b8`f64 / `+0x150`u32类型 / `+0x1d0/+0x1e8`Point3d / `+0x218`string文字 / `+0x1c0`剖面记录列表
+
+### ⚠️ 15 个实体 dwgInFields 为空（关键发现）
+以下实体反序列化**无自有字段**（只 `assertWriteEnabled → TDbCurveEntity::dwgInFields → 读版本≤3 否则 0x12d → 返回`），数据在基类 TDbCurveEntity 或 XData：
+
+`TDbEvacuationPath(疏散路径)、TDbFloorRect(地面矩形)、TDbDormer(天窗)、TDbCamera(相机)、TDbWallPatch(墙补丁)、TDbPolyPathEnt(多段路径实体，基类)、TDbRegion(区域)、TDbStep(踏步)、TDbSlope(坡)、TDbSymbCut(剖切符号)、TDbSymbNorthThumb(指北针)、TDbSymbRupture(折断符号)、TDbSymbSymmetry(对称符号)、TDbSymbWithText(带文字符号，基类)、TDbStruEntityBase(结构实体基类，无版本门控)`
+
+> 重构 CADCraft 时这些实体只需基类链，无需额外字段解析。
