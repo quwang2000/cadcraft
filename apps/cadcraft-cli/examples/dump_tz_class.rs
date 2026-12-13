@@ -4,7 +4,7 @@ use std::env;
 use std::fs;
 use std::path::PathBuf;
 
-use cadcraft_dwg::tianzheng::{parse_tianzheng_fields_v9, read_tianzheng};
+use craft_dwg::tianzheng::{parse_tianzheng_fields_v9, read_tianzheng};
 
 fn short(s: &str, n: usize) -> String {
     if s.chars().count() > n {

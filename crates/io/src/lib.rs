@@ -71,7 +71,7 @@ pub enum IoError {
 pub type Result<T> = std::result::Result<T, IoError>;
 
 /// Restore CADCraft's public diagnostics after the shared byte bridge supplies generic wording.
-fn cadcraft_dwg_message(message: &str) -> String {
+fn craft_dwg_message(message: &str) -> String {
     message
         .replace("accepted by this bridge", "CADCraft opens")
         .replace("types this bridge can't preserve", "types CADCraft doesn't keep")
@@ -80,7 +80,7 @@ fn cadcraft_dwg_message(message: &str) -> String {
 }
 
 fn dwg_error(message: String) -> IoError {
-    IoError::Format(cadcraft_dwg_message(&message))
+    IoError::Format(craft_dwg_message(&message))
 }
 
 /// How a program runs the DWG reader and writer in a child process (`craft_dwg::worker`).
@@ -140,7 +140,7 @@ fn read_source_with(bytes: &[u8], name: &Path, control: &ReadControl) -> Result<
         })?;
         // As for the other formats below: a cancel after the reader's last check is still a cancel.
         stop()?;
-        d.read_notes = notes.into_iter().map(|note| cadcraft_dwg_message(&note)).collect();
+        d.read_notes = notes.into_iter().map(|note| craft_dwg_message(&note)).collect();
         attach_tianzheng(&mut d, bytes);
         return Ok((d, Some(dxf)));
     }
@@ -265,17 +265,17 @@ pub fn set_tianzheng_field(d: &mut Drawing, handle: cadcraft_doc::Handle, field_
         Some(r) => r.clone(),
         None => return false,
     };
-    let text = match cadcraft_dwg::tianzheng::extract_text_stream(&raw, t.handle_bits) {
+    let text = match craft_dwg::tianzheng::extract_text_stream(&raw, t.handle_bits) {
         Some(t) => t,
         None => return false,
     };
-    let strings = cadcraft_dwg::tianzheng::parse_text_strings(&text);
+    let strings = craft_dwg::tianzheng::parse_text_strings(&text);
     // 找字段名改值（T20 二进制与 XML 自描述两种格式自动识别）
-    let Some(new_strings) = cadcraft_dwg::tianzheng::update_tianzheng_field_strings(&strings, field_name, new_value) else {
+    let Some(new_strings) = craft_dwg::tianzheng::update_tianzheng_field_strings(&strings, field_name, new_value) else {
         return false;
     };
-    let (new_text, new_text_bits) = cadcraft_dwg::tianzheng::encode_text_strings_with_bits(&new_strings);
-    let new_raw = match cadcraft_dwg::tianzheng::replace_text_stream(&raw, t.handle_bits, &new_text) {
+    let (new_text, new_text_bits) = craft_dwg::tianzheng::encode_text_strings_with_bits(&new_strings);
+    let new_raw = match craft_dwg::tianzheng::replace_text_stream(&raw, t.handle_bits, &new_text) {
         Some(r) => r,
         None => return false,
     };
@@ -342,7 +342,7 @@ fn set_tianzheng_segments(d: &mut Drawing, handle: cadcraft_doc::Handle, new_seg
     let Some(new_graphics) = t
         .graphic_data
         .as_deref()
-        .and_then(|g| cadcraft_dwg::tianzheng::encode_wall_segments(g, &new_segments))
+        .and_then(|g| craft_dwg::tianzheng::encode_wall_segments(g, &new_segments))
     else {
         return false;
     };
@@ -372,7 +372,7 @@ fn sync_tianzheng_segments(d: &mut Drawing) {
         d.model.modify(h, |entity| {
             if let EntityKind::Tianzheng(t) = &mut entity.kind
                 && let Some(gd) = &t.graphic_data
-                && let Some(new_gd) = cadcraft_dwg::tianzheng::encode_wall_segments(gd, &t.segments)
+                && let Some(new_gd) = craft_dwg::tianzheng::encode_wall_segments(gd, &t.segments)
                 && &new_gd != gd
             {
                 t.graphic_data = Some(new_gd.clone());
@@ -395,7 +395,7 @@ fn sync_tianzheng_circles(d: &mut Drawing) {
         d.model.modify(h, |entity| {
             if let EntityKind::Tianzheng(t) = &mut entity.kind
                 && let Some(gd) = &t.graphic_data
-                && let Some(new_gd) = cadcraft_dwg::tianzheng::encode_circles(gd, &t.circles)
+                && let Some(new_gd) = craft_dwg::tianzheng::encode_circles(gd, &t.circles)
                 && &new_gd != gd
             {
                 t.graphic_data = Some(new_gd.clone());
@@ -420,10 +420,10 @@ fn sync_tianzheng_texts(d: &mut Drawing) {
                 && let Some(gd) = &t.graphic_data
             {
                 // encode_texts 只改 x/y，其余字段填默认值即可（不参与写入）。
-                let dwg_texts: Vec<cadcraft_dwg::tianzheng::TianzhengText> = t
+                let dwg_texts: Vec<craft_dwg::tianzheng::TianzhengText> = t
                     .texts
                     .iter()
-                    .map(|t| cadcraft_dwg::tianzheng::TianzhengText {
+                    .map(|t| craft_dwg::tianzheng::TianzhengText {
                         x: t.x,
                         y: t.y,
                         text: String::new(),
@@ -435,7 +435,7 @@ fn sync_tianzheng_texts(d: &mut Drawing) {
                         style_id: 0,
                     })
                     .collect();
-                if let Some(new_gd) = cadcraft_dwg::tianzheng::encode_texts(gd, &dwg_texts)
+                if let Some(new_gd) = craft_dwg::tianzheng::encode_texts(gd, &dwg_texts)
                     && &new_gd != gd
                 {
                     t.graphic_data = Some(new_gd.clone());
@@ -459,7 +459,7 @@ fn sync_tianzheng_polys(d: &mut Drawing) {
         d.model.modify(h, |entity| {
             if let EntityKind::Tianzheng(t) = &mut entity.kind
                 && let Some(gd) = &t.graphic_data
-                && let Some(new_gd) = cadcraft_dwg::tianzheng::encode_polys(gd, &t.polys)
+                && let Some(new_gd) = craft_dwg::tianzheng::encode_polys(gd, &t.polys)
                 && &new_gd != gd
             {
                 t.graphic_data = Some(new_gd.clone());
@@ -552,7 +552,7 @@ pub fn move_tianzheng_entity(d: &mut Drawing, handle: cadcraft_doc::Handle, dx: 
 ///
 /// 与 [`move_tianzheng_wall`]（报存格式，改 proxy graphics 的 segments）互补：真正格式的几何
 /// 坐标在 raw_data 的 text 流加密字段里（`mm × 2^36` 大数，Base-26 偏移 0xD0）。本函数用
-/// [`cadcraft_dwg::tianzheng::translate_coord_strings`] 把所有坐标字段平移 `(dx, dy)`，再写回
+/// [`craft_dwg::tianzheng::translate_coord_strings`] 把所有坐标字段平移 `(dx, dy)`，再写回
 /// text 流、同步 proxy tags（保存 DWG 用）。返回是否成功（实体非天正、无 raw_data、或无坐标
 /// 字段时返回 false）。
 pub fn move_tianzheng_wall_v9(d: &mut Drawing, handle: cadcraft_doc::Handle, dx: f64, dy: f64) -> bool {
@@ -565,16 +565,16 @@ pub fn move_tianzheng_wall_v9(d: &mut Drawing, handle: cadcraft_doc::Handle, dx:
         Some(r) => r.clone(),
         None => return false,
     };
-    let text = match cadcraft_dwg::tianzheng::extract_text_stream(&raw, t.handle_bits) {
+    let text = match craft_dwg::tianzheng::extract_text_stream(&raw, t.handle_bits) {
         Some(t) => t,
         None => return false,
     };
-    let strings = cadcraft_dwg::tianzheng::parse_text_strings(&text);
-    let Some(new_strings) = cadcraft_dwg::tianzheng::translate_coord_strings(&strings, dx, dy) else {
+    let strings = craft_dwg::tianzheng::parse_text_strings(&text);
+    let Some(new_strings) = craft_dwg::tianzheng::translate_coord_strings(&strings, dx, dy) else {
         return false;
     };
-    let (new_text, new_text_bits) = cadcraft_dwg::tianzheng::encode_text_strings_with_bits(&new_strings);
-    let new_raw = match cadcraft_dwg::tianzheng::replace_text_stream(&raw, t.handle_bits, &new_text) {
+    let (new_text, new_text_bits) = craft_dwg::tianzheng::encode_text_strings_with_bits(&new_strings);
+    let new_raw = match craft_dwg::tianzheng::replace_text_stream(&raw, t.handle_bits, &new_text) {
         Some(r) => r,
         None => return false,
     };
@@ -592,7 +592,7 @@ pub fn move_tianzheng_wall_v9(d: &mut Drawing, handle: cadcraft_doc::Handle, dx:
 ///
 /// 与 [`move_tianzheng_wall_v9`]（整墙平移）互补：本函数只改单段。真正格式的墙几何坐标在
 /// raw_data 的 text 流加密字段里（`mm × 2^36` 大数），按 (Y1,X1,Y2,X2) 顺序每 4 个一段。用
-/// [`cadcraft_dwg::tianzheng::set_segment_strings`] 定位并改写第 `seg_index` 段。返回是否成功
+/// [`craft_dwg::tianzheng::set_segment_strings`] 定位并改写第 `seg_index` 段。返回是否成功
 /// （实体非天正、无 raw_data、段索引越界、或无坐标字段时返回 false）。
 pub fn set_tianzheng_segment_v9(
     d: &mut Drawing,
@@ -612,16 +612,16 @@ pub fn set_tianzheng_segment_v9(
         Some(r) => r.clone(),
         None => return false,
     };
-    let text = match cadcraft_dwg::tianzheng::extract_text_stream(&raw, t.handle_bits) {
+    let text = match craft_dwg::tianzheng::extract_text_stream(&raw, t.handle_bits) {
         Some(t) => t,
         None => return false,
     };
-    let strings = cadcraft_dwg::tianzheng::parse_text_strings(&text);
-    let Some(new_strings) = cadcraft_dwg::tianzheng::set_segment_strings(&strings, seg_index, x1, y1, x2, y2) else {
+    let strings = craft_dwg::tianzheng::parse_text_strings(&text);
+    let Some(new_strings) = craft_dwg::tianzheng::set_segment_strings(&strings, seg_index, x1, y1, x2, y2) else {
         return false;
     };
-    let (new_text, new_text_bits) = cadcraft_dwg::tianzheng::encode_text_strings_with_bits(&new_strings);
-    let new_raw = match cadcraft_dwg::tianzheng::replace_text_stream(&raw, t.handle_bits, &new_text) {
+    let (new_text, new_text_bits) = craft_dwg::tianzheng::encode_text_strings_with_bits(&new_strings);
+    let new_raw = match craft_dwg::tianzheng::replace_text_stream(&raw, t.handle_bits, &new_text) {
         Some(r) => r,
         None => return false,
     };
@@ -736,7 +736,7 @@ pub fn set_tianzheng_geometry(d: &mut Drawing, handle: cadcraft_doc::Handle, op:
 /// 把含上下标控制码（`^U`上标/`^L`下标）的单行天正文字拆成多个 `TianzhengText`：
 /// 上标/下标用 0.5 字高 + 基线偏移，x 位置按估算宽度累计（中文 1.0、英文/数字 0.6 字高）。
 fn expand_superscript(out: &mut Vec<cadcraft_doc::TianzhengText>, t: &cadcraft_doc::TianzhengText, text: &str) {
-    let parts = cadcraft_dwg::tianzheng::parse_superscript(text);
+    let parts = craft_dwg::tianzheng::parse_superscript(text);
     if parts.len() <= 1 {
         out.push(cadcraft_doc::TianzhengText { text: text.to_string(), ..t.clone() });
         return;
@@ -763,29 +763,29 @@ fn expand_superscript(out: &mut Vec<cadcraft_doc::TianzhengText>, t: &cadcraft_d
 
 /// 打开 DWG 后，把天正自定义实体（`TCH_*`）从 `Unknown` 解析成 `Tianzheng` 实体（含字段名和值）。
 fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
-    let entities = match cadcraft_dwg::tianzheng::read_tianzheng(dwg_bytes) {
+    let entities = match craft_dwg::tianzheng::read_tianzheng(dwg_bytes) {
         Ok(e) => e,
         Err(_) => return,
     };
     // 天正「当前比例」（出图比例 1:N 的 N，存 TCH_DBCONFIG 对象），字高 = 图纸单位 × 该比例。
-    let pscale = cadcraft_dwg::tianzheng::read_dbconfig_pscale(dwg_bytes).unwrap_or(100.0);
+    let pscale = craft_dwg::tianzheng::read_dbconfig_pscale(dwg_bytes).unwrap_or(100.0);
     // STYLE 表（样式名 → 字体名 + 字高比例），用于天正文字字体映射。
-    let text_styles = cadcraft_dwg::tianzheng::read_text_styles(dwg_bytes);
+    let text_styles = craft_dwg::tianzheng::read_text_styles(dwg_bytes);
     for e in entities {
         // 字体映射：实体类名 → 样式名（tail[0] 样式ID 是悬空 handle，保存时被重编号，改用类名语义）。
-        let style_name = cadcraft_dwg::tianzheng::tianzheng_style_name(&e.dxf_class);
+        let style_name = craft_dwg::tianzheng::tianzheng_style_name(&e.dxf_class);
         let style_font = text_styles
             .get(style_name)
             .map(|s| s.name.clone())
             .unwrap_or_else(|| style_name.to_string());
-        let fields = cadcraft_dwg::tianzheng::extract_text_stream(&e.raw_data, e.handle_bits)
+        let fields = craft_dwg::tianzheng::extract_text_stream(&e.raw_data, e.handle_bits)
             .map(|text| {
-                let mut f = cadcraft_dwg::tianzheng::parse_tianzheng_fields(&text);
+                let mut f = craft_dwg::tianzheng::parse_tianzheng_fields(&text);
                 // 真正天正格式（V9）的中文语义字段（如「门窗用途」=「乙级防火门」）：
                 // 旧 parse_tianzheng_fields 只认 T20/XML，对它们返回空，这里补 V9 解析。
                 if f.is_empty() {
                     if let Some(v9) =
-                        cadcraft_dwg::tianzheng::parse_tianzheng_fields_v9(&e.raw_data, e.handle_bits)
+                        craft_dwg::tianzheng::parse_tianzheng_fields_v9(&e.raw_data, e.handle_bits)
                     {
                         f = v9.named_fields;
                     }
@@ -794,29 +794,29 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
             })
             .unwrap_or_default();
         // 墙几何：报存格式在 proxy graphics 类型 6 图元；真正格式在 text 流大数（V9 字段）。
-        let mut segments = cadcraft_dwg::tianzheng::extract_wall_segments(&e.graphic_data);
+        let mut segments = craft_dwg::tianzheng::extract_wall_segments(&e.graphic_data);
         if segments.is_empty() {
             if let Some(f) =
-                cadcraft_dwg::tianzheng::parse_tianzheng_fields_v9(&e.raw_data, e.handle_bits)
+                craft_dwg::tianzheng::parse_tianzheng_fields_v9(&e.raw_data, e.handle_bits)
             {
                 segments = f.wall_segments_mm();
             }
         }
         // 天正圆（类型 2）与填充多边形（类型 9）。
-        let circles = cadcraft_dwg::tianzheng::extract_circles(&e.graphic_data);
-        let polys = cadcraft_dwg::tianzheng::extract_polys(&e.graphic_data);
+        let circles = craft_dwg::tianzheng::extract_circles(&e.graphic_data);
+        let polys = craft_dwg::tianzheng::extract_polys(&e.graphic_data);
         // 尺寸标注箭头尖端（类型 6 零长度点）。
-        let arrow_tips = cadcraft_dwg::tianzheng::extract_arrow_tips(&e.graphic_data);
+        let arrow_tips = craft_dwg::tianzheng::extract_arrow_tips(&e.graphic_data);
         // 天正文字（标注/轴号/标高等，类型 38 图元）。type 38 的 height 已是 mm，不再乘比例。
         let mut from_type38 = true;
-        let mut texts: Vec<cadcraft_doc::TianzhengText> = cadcraft_dwg::tianzheng::extract_text_entities(&e.graphic_data)
+        let mut texts: Vec<cadcraft_doc::TianzhengText> = craft_dwg::tianzheng::extract_text_entities(&e.graphic_data)
             .into_iter()
             .map(|t| cadcraft_doc::TianzhengText { x: t.x, y: t.y, text: t.text, height: t.height, width_factor: t.width_factor, rotation: t.rotation, alignment: t.alignment, line_spacing: t.line_spacing, font: style_font.clone() })
             .collect();
         // 真正格式（graphic_data 无 type 38）：文字在 text 流（内容 named_fields + 坐标 fixed），补提取。
         if texts.is_empty() {
             from_type38 = false;
-            texts = cadcraft_dwg::tianzheng::extract_text_v9(&e.raw_data, e.handle_bits, &e.dxf_class)
+            texts = craft_dwg::tianzheng::extract_text_v9(&e.raw_data, e.handle_bits, &e.dxf_class)
                 .into_iter()
                 .map(|t| {
                     // _TCH XData[0]（组码 0x410 第一个 double）是「STYLE 字高比例」（GetStyleParam2
@@ -843,7 +843,7 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         // + 上下标拆分（^U上标/^L下标 → 0.5 字高 + 基线偏移）。
         let mut expanded: Vec<cadcraft_doc::TianzhengText> = Vec::new();
         for t in texts {
-            let text = cadcraft_dwg::tianzheng::replace_tianzheng_symbols(&t.text);
+            let text = craft_dwg::tianzheng::replace_tianzheng_symbols(&t.text);
             let lines: Vec<&str> = text.split('\n').map(|s| s.trim_end_matches('\r')).collect();
             if lines.len() <= 1 {
                 expand_superscript(&mut expanded, &t, &text);

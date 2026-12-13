@@ -1,6 +1,6 @@
 //! 精确 dump 天正实体 text 流每个串的 code unit 数 + 解密字节 + 明文，不截断。
 use std::env; use std::fs; use std::path::PathBuf;
-use cadcraft_dwg::tianzheng::{extract_text_stream, parse_text_strings, decrypt_v9_str, read_tianzheng};
+use craft_dwg::tianzheng::{extract_text_stream, parse_text_strings, decrypt_v9_str, read_tianzheng};
 fn main() {
     let mut args = env::args(); args.next();
     let path = PathBuf::from(args.next().unwrap());

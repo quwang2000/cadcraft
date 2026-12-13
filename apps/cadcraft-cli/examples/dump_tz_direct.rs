@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use acadrust::io::dwg::dwg_stream_readers::bit_reader::DwgBitReader;
 use acadrust::io::dwg::DwgVersion;
 use acadrust::types::DxfVersion;
-use cadcraft_dwg::tianzheng::{decrypt_v9_str, read_tianzheng};
+use craft_dwg::tianzheng::{decrypt_v9_str, read_tianzheng};
 
 fn dec(s: &str) -> String {
     match decrypt_v9_str(s) {

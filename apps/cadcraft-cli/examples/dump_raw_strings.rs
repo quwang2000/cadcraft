@@ -1,5 +1,5 @@
 use std::env; use std::fs; use std::path::PathBuf;
-use cadcraft_dwg::tianzheng::{read_tianzheng, extract_text_stream, parse_text_strings, parse_tianzheng_fields_v9};
+use craft_dwg::tianzheng::{read_tianzheng, extract_text_stream, parse_text_strings, parse_tianzheng_fields_v9};
 fn main() {
     let path = PathBuf::from(env::args().nth(1).unwrap());
     let cls = env::args().nth(2).unwrap_or_default();

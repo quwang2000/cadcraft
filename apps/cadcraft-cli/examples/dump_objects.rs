@@ -8,7 +8,7 @@ use std::path::PathBuf;
 fn main() {
     let path = PathBuf::from(env::args().nth(1).expect("dwg 路径"));
     let bytes = fs::read(&path).unwrap();
-    println!("=== read_dbconfig_pscale = {:?} ===", cadcraft_dwg::tianzheng::read_dbconfig_pscale(&bytes));
+    println!("=== read_dbconfig_pscale = {:?} ===", craft_dwg::tianzheng::read_dbconfig_pscale(&bytes));
     let outcome = acadrust::DwgReader::from_stream_with_options(
         Cursor::new(&bytes),
         acadrust::DwgReadOptions::failsafe(),

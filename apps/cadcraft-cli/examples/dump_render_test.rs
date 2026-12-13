@@ -1,5 +1,5 @@
 use std::env; use std::fs; use std::path::PathBuf;
-use cadcraft_dwg::tianzheng::{read_tianzheng, extract_text_v9, extract_position_v9};
+use craft_dwg::tianzheng::{read_tianzheng, extract_text_v9, extract_position_v9};
 
 fn main() {
     let path = PathBuf::from(env::args().nth(1).expect("dwg 路径"));

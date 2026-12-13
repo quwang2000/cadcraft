@@ -1,5 +1,5 @@
 use std::env; use std::fs; use std::path::PathBuf;
-use cadcraft_dwg::tianzheng::{read_tianzheng, extract_text_stream, parse_text_strings, decrypt_str_auto};
+use craft_dwg::tianzheng::{read_tianzheng, extract_text_stream, parse_text_strings, decrypt_str_auto};
 fn main() {
     let path = PathBuf::from(env::args().nth(1).unwrap());
     let bytes = fs::read(&path).unwrap();

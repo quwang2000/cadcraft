@@ -1,5 +1,5 @@
 use std::env; use std::fs; use std::path::PathBuf;
-use cadcraft_dwg::tianzheng::read_tianzheng;
+use craft_dwg::tianzheng::read_tianzheng;
 use std::collections::BTreeMap;
 fn main() {
     let path = PathBuf::from(env::args().nth(1).unwrap());

@@ -1,6 +1,6 @@
 //! 对比报存格式(type38) vs 真正格式(fixed字段)的同内容文字坐标，反推真正格式 Y。
 use std::env; use std::fs; use std::path::PathBuf;
-use cadcraft_dwg::tianzheng::{extract_text_entities, read_tianzheng, parse_tianzheng_fields_v9};
+use craft_dwg::tianzheng::{extract_text_entities, read_tianzheng, parse_tianzheng_fields_v9};
 fn main() {
     let mut args = env::args(); args.next();
     let p_proxy = PathBuf::from(args.next().unwrap());   // 报存格式

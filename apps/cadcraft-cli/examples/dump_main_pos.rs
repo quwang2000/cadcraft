@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use acadrust::io::dwg::dwg_stream_readers::bit_reader::DwgBitReader;
 use acadrust::io::dwg::DwgVersion;
 use acadrust::types::DxfVersion;
-use cadcraft_dwg::tianzheng::read_tianzheng;
+use craft_dwg::tianzheng::read_tianzheng;
 
 fn main() {
     let path = PathBuf::from(env::args().nth(1).expect("dwg 路径"));

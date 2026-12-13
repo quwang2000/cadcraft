@@ -80,7 +80,7 @@ fn set_thickness_widens_straight_wall_keeping_centreline() {
     assert!((mx - 136906.8).abs() < 1e-6 && (my - 7320.9).abs() < 1e-6, "中线应不动，实际 ({mx},{my})");
 
     // graphic_data 已同步：extract_wall_segments 读回 = 新 segments。
-    let back = cadcraft_dwg::tianzheng::extract_wall_segments(t.graphic_data.as_deref().unwrap());
+    let back = craft_dwg::tianzheng::extract_wall_segments(t.graphic_data.as_deref().unwrap());
     assert_eq!(back.len(), 2);
     assert!((thickness(back[0], back[1]) - 300.0).abs() < 1e-6);
 }
