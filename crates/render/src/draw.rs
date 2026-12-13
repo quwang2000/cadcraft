@@ -328,7 +328,10 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                     let vert = tx.alignment >> 4;
                     let halign = match horz { 0 => cadcraft_doc::HAlign::Left, 2 => cadcraft_doc::HAlign::Right, _ => cadcraft_doc::HAlign::Left };
                     let valign = match vert { 1 => cadcraft_doc::VAlign::Bottom, 2 => cadcraft_doc::VAlign::Middle, 3 => cadcraft_doc::VAlign::Top, _ => cadcraft_doc::VAlign::Top };
-                    let align_pt = Some(cadcraft_geom::Vec3::new(tx.x + tx.height / 2.0, tx.y + tx.height / 2.0, 0.0));
+                    // type 38 的 x/y 是「对齐参考点」（天正渲染时做对齐变换），不是插入点。
+                    // 这里对齐点 = x/y 本身，配合 halign/valign（默认左对齐+顶部）让文字框左
+                    // 上角落在 x/y。旧的 +height/2 把左边界推到了 x+h/2，是定位偏移的根因。
+                    let align_pt = Some(cadcraft_geom::Vec3::new(tx.x, tx.y, 0.0));
                     let text = cadcraft_doc::Text {
                         insert: cadcraft_geom::Vec3::new(tx.x, tx.y, 0.0),
                         align_pt,

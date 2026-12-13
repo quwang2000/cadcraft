@@ -16,7 +16,7 @@ fn main() {
         }
         let texts = extract_text_entities(&e.graphic_data);
         for t in texts.iter().take(3) {
-            println!("{} h={:X} type38 ({:.1},{:.1}) h={:.1} rot={:.3} {:?}", e.dxf_class, e.handle, t.x, t.y, t.height, t.rotation, t.text);
+            println!("{} h={:X} type38 ({:.1},{:.1}) h={:.1} rot={:.3} align={} {:?}", e.dxf_class, e.handle, t.x, t.y, t.height, t.rotation, t.alignment, t.text);
         }
         if texts.is_empty() {
             let v9 = extract_text_v9(&e.raw_data, e.handle_bits, &e.dxf_class);
