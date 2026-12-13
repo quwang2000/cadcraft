@@ -16,6 +16,14 @@ fn is_target(dxf_class: &str) -> Option<&'static str> {
         Some("TDbDimension")
     } else if c.contains("AXIS") && c.contains("LABEL") {
         Some("TDbAxisLabelSet")
+    } else if c.contains("MULTILEADER") {
+        Some("TDbSymbMultiLeader")
+    } else if c.contains("COMPOSING") {
+        Some("TDbSymbComposing")
+    } else if c.contains("ARROW") {
+        Some("TDbSymbArrow")
+    } else if c.contains("WALL") {
+        Some("TDbWall")
     } else {
         None
     }
