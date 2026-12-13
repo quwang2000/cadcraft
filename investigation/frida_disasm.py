@@ -32,9 +32,10 @@ function disasm(name, rva, n) {
     }
 }
 
-disasm('GetBaseLen@TDbSymbElevation', 0x35b0b0, 40);
-disasm('GetAlignment@TDbText', 0x39e800, 40);
-disasm('ExplodeOrDraw2d@TDbSymbElevation', 0x34f910, 30);
+disasm('parse double from string (0xa9e220)', 0x4ae220, 70);
+disasm('read func 0xa9db80', 0x4adb80, 50);
+disasm('read func 0xa9dec0', 0x4adec0, 50);
+disasm('read byte (0xa9da60)', 0x4ada60, 60);
 send({type:'done'});
 """
 
