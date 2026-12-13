@@ -325,18 +325,22 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
             // 尺寸标注）左对齐、position 即基线（偏离尺寸线的距离由 position 决定）。
             if b.opts.text {
                 for tx in &t.texts {
-                    // 对齐码枚举（TextAlignment，GetShowExtents@TDbMText 0x1c39e470 的 switch 逆向）：
-                    // 10=左对齐(位置点原样)、11=右对齐(偏移×0.5)、12=居中(偏移×1.0)、14=左对齐。
-                    // 天正对齐码只影响水平对齐，垂直对齐固定顶部（GetShowExtents 无垂直 switch）。
+                    // 对齐码枚举（TextAlignment，[TDbText+0x188]）。GetTextAlignment@TGGiExplodeDrawBase
+                    // 逆映射 + Align2Base/Base2Align@TGGiExplodeDrawBase 的 switch 逆向：
+                    //   10 = 左/基线、11 = 居中/基线、12 = 右/基线、14 = 左（默认，同 10）。
+                    // 天正 10/11/12/14 的垂直对齐都是「基线」(Base) 而非顶部；水平 11=居中、12=右。
+                    // Align2Base（对齐点→基线点）偏移 = (-width·{0,½,1}, 0)，垂直恒 0。
                     let halign = match tx.alignment {
-                        11 => cadcraft_doc::HAlign::Right,
-                        12 => cadcraft_doc::HAlign::Center,
+                        11 => cadcraft_doc::HAlign::Center,
+                        12 => cadcraft_doc::HAlign::Right,
                         _ => cadcraft_doc::HAlign::Left, // 10 / 14 / 默认
                     };
-                    let valign = cadcraft_doc::VAlign::Top;
-                    // type 38 的 x/y 是「对齐参考点」（天正渲染时做对齐变换），不是插入点。
-                    // 这里对齐点 = x/y 本身，配合 halign/valign（默认左对齐+顶部）让文字框左
-                    // 上角落在 x/y。旧的 +height/2 把左边界推到了 x+h/2，是定位偏移的根因。
+                    let valign = cadcraft_doc::VAlign::Baseline;
+                    // type 38 的 x/y 是「对齐参考点」（天正渲染时做 Align2Base 对齐变换），不是插入点。
+                    // 这里把 x/y 同时作为 align_pt 与 insert：居中/右对齐时 place_text_entity 用 align_pt
+                    // 算 justify_offset（baseline 起点 = align_pt + (-width·{0,½,1}, 0)，与 Align2Base 一致，
+                    // 且随 rotation 旋转，正确覆盖竖向尺寸标注）；左对齐(Left/Baseline) 用 insert 直接落在 x/y。
+                    // 垂直是基线，无 y 偏移。
                     let align_pt = Some(cadcraft_geom::Vec3::new(tx.x, tx.y, 0.0));
                     let text = cadcraft_doc::Text {
                         insert: cadcraft_geom::Vec3::new(tx.x, tx.y, 0.0),
