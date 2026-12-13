@@ -662,3 +662,15 @@ dwgOutFields=0x1c385e10，字段写入 sub_1c385e44，序列化顺序：
 - **落地 draw.rs（HEAD 8faf1ca0）**：`10/14→HAlign::Left、11→Right、12→Center`，垂直固定 `VAlign::Top`（GetShowExtents 只有水平对齐 switch，无垂直）。
 - **对齐码读取的两个障碍**：①报存格式 type38 proxy graphics **丢失对齐码**（对齐码是实体字段 `[rbx+0x180]`，不进 type38 payload）→ 报存只能默认左对齐；②真正格式对齐码在 tail[3]，但 tail 切分错位（实测 `"472"`>255 非 byte）→ 需 Frida 动态读 `[rbx+0x180]` 验证枚举 + 定 tail 真实 offset。
 - 证据：ev_008f64af（GetShowExtents 伪代码）/ ev_c059bff5（0x1c6ac940=0.5）；finding fnd_1。
+
+### 14.7 标高符号 TDbSymbElevation 几何（2026-12-13）
+
+- **几何字段（getter 逆向）**：
+  - 三角形顶点 = Point2d `[+0x178]`（测量点/直角顶点，GetVertexes `r14=rcx+0x178`）
+  - 基线长度 = double `[+0x1a8]`（GetBaseLen@0x1c3599b0，edx==0 时 ×扇形 GetEndAngle）
+  - 引线长度 = double `[+0x1a0]`（GetLeaderLen@0x1c360ff0，if 标志 `[+0x170]&8`）
+  - 标志 = byte `[+0x170]`（bit2=HasBaseLine、bit3=HasLeader）
+- **三角形是扇形几何**（TGGeSector）：基线长度=扇形半径×角度，**不是字高×2.5 硬编码**；测量点=顶点 `[+0x178]`，**不是文字位置**。
+- **序列化顺序**（dwgOutFields@0x1c382d20，版本>15 加密分支）：①byte标志[+0x170] ②顶点Point2d[+0x178](2 double) ③文字[+0x190]TACString(明文=标高数值/注释) ④double[+0x198] ⑤[if&4]基线[+0x1a8] ⑥[if&8]引线[+0x1a0] ⑦double[+0x1b0] ⑧byte[+0x1d0] ⑨Point2d[+0x1b8] ⑩Point2d[+0x1e0] ⑪文字[+0x1d8](明文) ⑫byte[+0x1f8](版本>8)。
+- **待落地**：draw.rs 标高三角形改用顶点[+0x178]+基线[+0x1a8]，引线用[+0x1a0]；字段值 tail 切分错位，需 Frida 动态读 [+0x178]/[+0x1a8]/[+0x1a0]/[+0x170]。
+- 证据：ev_dcb45c5b(4 getter) / ev_cc968c34(dwgOutFields)。
