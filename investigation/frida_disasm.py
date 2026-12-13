@@ -32,7 +32,7 @@ function disasm(name, rva, n) {
     }
 }
 
-disasm('TEntityBase::DwgInFields? (0xa94220)', 0x4a4220, 200);
+disasm('TDbSymbElevation::dwgInFields (0x380b30)', 0x380b30, 120);
 send({type:'done'});
 """
 
