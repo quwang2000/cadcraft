@@ -1,0 +1,146 @@
+# 天正 T30 DWG 编码规范（sys24x64/tch_kernal.arx）
+
+> 逆向来源：`C:\Tangent\TArchT30V1\sys24x64\tch_kernal.arx`（sha256 `9b45ddea…`，ImageBase `0x1c000000`）。
+> 方法：Frida 动态（acad.exe 提权 attach）+ Craft Anything Ghidra 伪代码（`native_function_study`）。
+> 本文档是 CADCraft 重构天正反序列化器的唯一依据。
+
+## 1. 总览：统一框架
+
+天正 T30 不是「每个实体一套格式」，而是一套**统一框架**：
+
+```
+实体 dwgInFields(this, filer):
+    TDbCurveEntity::dwgInFields(this, filer)
+        ├─ AcDbEntity::dwgInFields(this, filer)          // AutoCAD 基类（acdb）
+        └─ TEntityBase::DwgInFields(this + 0x18, filer)   // 天正基类骨架（本文核心）
+    + 派生类自身字段（逐个实体逆）
+```
+
+所有字段读写走 **`TgDataEncrypt` 加密读函数族**（见 §4），按版本门控分流。
+
+## 2. 继承链与 this 调整
+
+- `TDbCurveEntity::dwgInFields` = `0x1c4a4220`，伪代码：
+  ```c
+  TDbCurveEntity::dwgInFields(this, filer) {
+      assertWriteEnabled(this, 1);
+      AcDbEntity::dwgInFields(this, filer);           // this 不变
+      if (ok) TEntityBase::DwgInFields(this + 0x18, filer);  // TEntityBase 子对象在 +0x18
+  }
+  ```
+- **多重继承**：`实体 → AcDbEntity(偏移0) + TEntityBase(偏移+0x18)`。
+- `TEntityBase::DwgInFields` = `0x1c49c420`。
+
+## 3. TEntityBase 基类序列化骨架
+
+`TEntityBase::DwgInFields(this, filer)`（版本 `arg_48` = 第一个 `readByte`，版本 ≥14 返回 0x12d）：
+
+| 顺序 | 字段 | offset | 读取方式 |
+|---|---|---|---|
+| 1 | 版本 byte | — | `filer.readByte` (vtable 0x158) |
+| 2 | 固定 double ×2 | `+0x08`, `+0x10` | 版本≤8 明文 `readDouble(0x188)`；版本9-13 `TDReadDouble` |
+| 3 | 软指针列表 | `+0x20`, `+0x60` | `TDPtrList<D>`，先读 byte 标志，bit0/bit1 各控制一个列表 |
+| 4 | 字段容器 | `+0xa0` | `TEntityFields::DwgIn`（版本>4） |
+| 5 | XDataMap | `+0xd0` | 虚函数 `[vtable+0x20]`（版本>5） |
+| 6 | GUID 字符串 | `+0x118` | `filer.readString` (vtable 0xc0)（版本>7） |
+| 7 | 标志 byte | `+0x120` | 版本≤9 置 0；版本>9 `TDReadItem` |
+| 8 | 版本标志 | `+0x108` | 版本≤8 置 0；版本9-13 读加密串 + `Layout2Wcs` 转换 |
+
+软指针列表：读 byte 标志 → bit0 控制 `+0x20`（`TDPtrList<D>` 的 `Append`）、bit1 控制 `+0x60`；每个元素读 count（版本>6 时 count += 0xfb），循环 `TDReadItem(...AcDbSoftPointerId...)` + `Append`。
+
+## 4. 加密读函数族 TgDataEncrypt（通用读写层）
+
+全部同构，签名 `TDRead*(int version, int flag, AcDbDwgFiler*, T* out)`：
+
+| 函数 | 地址 | 类型 |
+|---|---|---|
+| TDReadBool | 0x1c4ad180 | bool |
+| TDReadBoolean | 0x1c4ad2a0 | bool |
+| TDReadDouble | 0x1c4ad4a0 | double |
+| TDReadInt16 | 0x1c4ad5e0 | short |
+| TDReadInt32 | 0x1c4ad700 | int |
+| TDReadInt64 | 0x1c4ad820 | long |
+| TDReadInt8 | 0x1c4ad940 | char |
+| TDReadItem(byte) | 0x1c4ada60 | unsigned char |
+| TDReadItem(ushort) | 0x1c4adb80 | unsigned short |
+| TDReadItem(uint) | 0x1c4adca0 | unsigned int |
+| TDReadUInt64 | 0x1c4ae100 | uint64 |
+
+**统一模板**（以 TDReadDouble 为例）：
+```c
+TDReadDouble(version, flag, filer, out) {
+    if (version >= 16) {
+        TWCString s;  filer->readString(0xc0, &s);   // 读 text 流加密字符串
+        // 解密 → sub_1c4ae220(version, flag, 解密串, out) → _wtof → *out
+    } else {
+        filer->readDouble(0x188, out);               // main 流明文 BD
+    }
+}
+```
+
+- **版本门控**：`version >= 16` 加密（readString 0xc0 + 解密），`< 16` 明文（对应 filer vtable 槽）。
+- 解析转换 `sub_1c4ae220`(0x1c4ae220)：`std::from_chars` 类库（sub_1c52c5c0/sub_1c52c8f0）把解密后的 ASCII 数字字符串转数值。
+
+## 5. filer vtable 槽位 = acadrust DwgBitReader 映射
+
+| 槽 | 方法 | acadrust 对应 |
+|---|---|---|
+| 0xc0 | readString | `read_variable_text` |
+| 0x148 | readInt16 | `read_short` |
+| 0x158 | readByte | `read_byte` |
+| 0x180 | readShort | — |
+| 0x188 | readDouble | `read_bit_double` |
+| 0x1a8 | readPoint3d | 读 3×double |
+| 0x1d8 | readPoint3d 变体 | — |
+
+## 6. 加密算法
+
+- **V8**（老版/测试文件）：XOR `0x05` + Base-26（偏移 `0x18B`）。
+- **V9**（真正天正格式）：Base-26 偏移 `0xD0`，**无 XOR**。每字节 → 两个 code unit `0xD0..0xE9`（c0*26+c1）。
+- 报存格式老版：XOR `0x03` + Base-26（偏移 `0x199`）。
+
+## 7. 实体清单（建筑 tch_kernal.arx，48+ 类，继承 TDbCurveEntity）
+
+| 实体 | dwgInFields | 实体 | dwgInFields |
+|---|---|---|---|
+| TDbWall | 0x1c1db700 | TDbColumn | 0x1c0eca30 |
+| TDbText | 0x1c3a7520 | TDbDimension2 | 0x1c28e060 |
+| TDbDimension | 0x1c28e9d0 | TDbRadiusDim | 0x1c28f240 |
+| TDbSheet | 0x1c2b5740 | TDbOpening | 0x1c2e3110 |
+| TDbOpeningSlot | 0x1c2f5270 | TDbBaseWall | 0x1c0e0760 |
+| TDbSlab | 0x1c31ab40 | TDbVertSlab | 0x1c3abf60 |
+| TDbSpace | 0x1c328af0 | TDbStair | 0x1c442ef0 |
+| TDbMultiStair | 0x1c3f4e30 | TDbStep | 0x1c332050 |
+| TDbAscent | 0x1c220600 | TDbSection | 0x1c115050 |
+| TDbSymbWithText | 0x1c382fc0 | TDbSymbCut | 0x1c3805a0 |
+| TDbSymbNorthThumb | 0x1c382330 | TDbSymbRupture | 0x1c3825d0 |
+| TDbSymbSymmetry | 0x1c382e20 | TDbAxisLabelSet | 0x1c2347a0 |
+| TDbCamera | 0x1c24b900 | TDbDormer | 0x1c2a23a0 |
+| TDbLandform | 0x1c2bea80 | TDbRect | 0x1c312890 |
+| TDbRegion | 0x1c3b55f0 | TDbEvacuationPath | 0x1c00eda0 |
+| TDbFloorRect | 0x1c01b750 | TDbEdgeComp | 0x1c0f63a0 |
+| TDbDrawingName | 0x1c2a6850 | TDbStruEntityBase | 0x1c14fc90 |
+| TDbPolyPathEnt | 0x1c309d50 | TDbPolyCurveEnt | 0x1c50fcc0 |
+| TDbSlope | 0x1c31f690 | TDbWallPatch | 0x1c1e6c80 |
+| TDbSectionPathSign | 0x1c118c60 | … | … |
+
+> 另有标注/标高/符号等继承不同基类（TDbMText/TDbSymbElevation 等）待枚举。
+
+## 8. 已坐实的字段 offset（Frida 动态实测）
+
+### 表格 TDbSheet
+- 列宽 = `TSheetColumn +0x58`（double 图纸单位，×100=mm）
+- 行高 = `TSheetRow +0x20`（double 图纸单位）
+- 对齐：`GetCellHorMode=1`=kTextCenter、`GetCellVerMode=2`=kTextVertMid（居中）
+- 表位置 `GetLocation` = main 流 writePoint3d
+
+### 文字 TDbText
+- 对齐码 = `[TDbText+0x188]`（int，`GetAlignment` = `mov eax,[rcx+0x188]`）
+- 字高 = `GetHeight`(参数 H)
+
+### 标高 TDbSymbElevation（相对 TEntityBase 子对象）
+- `+0x170` = 标高数值(mm)、`+0x188` = 字高、`+0x190` = 基线基础值(7.0)、`+0x1a0` = 引线长度(-1000=无引线)
+
+## 9. 下一步（逐实体逆向）
+
+每个实体：`native_function_study(dwgInFields)` → 识别 `TDRead*` 调用（字段类型）+ `filer.read*` 调用（明文字段）+ offset → 填字段清单表。目标：覆盖全部 96+ 实体类，形成完整字段字典。
