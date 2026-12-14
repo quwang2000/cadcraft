@@ -905,6 +905,17 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         }
         let texts = expanded;
         let graphic_data = (!e.graphic_data.is_empty()).then(|| e.graphic_data.clone());
+        // 标高符号（TCH_ELEVATION）的测量点/直角顶点：text 流 tail 里 >1e14 的坐标大数
+        // （÷2^36 → WCS mm），Point2d 序 (X, Y)。两个大数时取 (X, Y)，一个时 Y 未序列化取 0。
+        let elevation_vertex = if e.dxf_class == "TCH_ELEVATION" {
+            craft_dwg::tianzheng::parse_tianzheng_fields_v9(&e.raw_data, e.handle_bits)
+                .map(|f| {
+                    let mut it = f.tail_fields.iter().filter_map(|s| craft_dwg::tianzheng::decode_coord_mm(s));
+                    (it.next().unwrap_or(0.0), it.next().unwrap_or(0.0))
+                })
+        } else {
+            None
+        };
         let handle = cadcraft_doc::Handle(e.handle);
         let class_name = e.dxf_class.clone();
         let raw_data = e.raw_data.clone();
@@ -926,6 +937,7 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                     circles: circles.clone(),
                     polys: polys.clone(),
                     arrow_tips: arrow_tips.clone(),
+                    elevation_vertex,
                 });
             }
         });
