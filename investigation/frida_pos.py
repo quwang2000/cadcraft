@@ -56,8 +56,8 @@ def main():
             log("SCRIPT ERROR:", msg.get('description'))
     script.on('message', on_message)
     script.load()
-    log("loaded, 40s window...")
-    for i in range(8):
+    log("loaded, 90s window...")
+    for i in range(18):
         time.sleep(5)
     try: s.detach()
     except Exception: pass
