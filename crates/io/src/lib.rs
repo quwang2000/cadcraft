@@ -849,13 +849,16 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         // 真正格式（graphic_data 无 type 38）：文字在 text 流（内容 named_fields + 坐标 fixed），补提取。
         if texts.is_empty() {
             from_type38 = false;
-            texts = craft_dwg::tianzheng::extract_text_v9(&e.raw_data, e.handle_bits, &e.dxf_class)
+            texts = craft_dwg::tianzheng::TianzhengReader::from_raw(&e.raw_data, e.handle_bits)
+                .as_mut()
+                .map(|r| r.read_tdb_text_full(&e.dxf_class))
+                .unwrap_or_default()
                 .into_iter()
                 .map(|t| {
                     // _TCH XData[0]（组码 0x410 第一个 double）是「STYLE 字高比例」（GetStyleParam2
                     // 逆向：STYLE 字高 = 比例 × 实体字高，只用于标题/上下标 part，普通正文不乘）。
                     // extract_text_v9 暂不区分标题/正文，故这里不乘（避免把正文也缩放）。
-                    cadcraft_doc::TianzhengText { x: t.x, y: t.y, text: t.text, height: t.height, width_factor: t.width_factor, rotation: t.rotation, alignment: t.alignment, line_spacing: t.line_spacing, font: style_font.clone() }
+                    cadcraft_doc::TianzhengText { x: t.position.0, y: t.position.1, text: t.content, height: t.height, width_factor: 1.0, rotation: t.rotation, alignment: t.alignment, line_spacing: t.line_spacing, font: style_font.clone() }
                 })
                 .collect();
         }
