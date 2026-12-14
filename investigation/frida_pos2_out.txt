@@ -1,0 +1,5 @@
+attached 4696
+INFO base=680000
+--- ready, 90s: 请在天正 ZOOM E / REGEN 触发渲染 ---
+loaded, 90s window...
+=== done ===
