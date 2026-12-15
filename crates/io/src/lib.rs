@@ -952,6 +952,17 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         } else {
             None
         };
+        // 索引图名/索引指针（TCH_DRAWINGINDEX/TCH_INDEXPOINTER）圆圈几何：圆心 = 插入基点
+        // （extract_position_v9），直径 = tail[7]（图纸单位）×pscale 成 mm。
+        // 直径=tail[7] 是假设，待真实图纸验证（天正标准≈10mm）。
+        let drawing_index = if matches!(e.dxf_class.as_str(), "TCH_DRAWINGINDEX" | "TCH_INDEXPOINTER") {
+            craft_dwg::tianzheng::TianzhengReader::from_raw(&e.raw_data, e.handle_bits)
+                .as_mut()
+                .and_then(|r| r.read_tdb_drawing_index())
+                .map(|f| (f.center.0, f.center.1, f.diameter * pscale))
+        } else {
+            None
+        };
         let handle = cadcraft_doc::Handle(e.handle);
         let class_name = e.dxf_class.clone();
         let raw_data = e.raw_data.clone();
@@ -974,6 +985,7 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                     polys: polys.clone(),
                     arrow_tips: arrow_tips.clone(),
                     elevation,
+                    drawing_index,
                 });
             }
         });

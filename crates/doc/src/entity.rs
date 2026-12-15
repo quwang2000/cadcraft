@@ -142,6 +142,11 @@ pub struct Tianzheng {
     /// 非标高实体为 None。
     #[serde(default, skip)]
     pub elevation: Option<(f64, f64, f64, f64, u8)>,
+    /// 索引图名/索引指针（TCH_DRAWINGINDEX/TCH_INDEXPOINTER）圆圈几何：`(圆心x, 圆心y, 直径mm)`。
+    /// 圆心 = 插入基点（WCS mm）；直径 = tail[7] 图纸单位 × pscale，io 层已乘成 mm。
+    /// 直径=tail[7] 是假设，待真实图纸验证（天正标准≈10mm）。非索引图名为 None。
+    #[serde(default, skip)]
+    pub drawing_index: Option<(f64, f64, f64)>,
 }
 
 impl Tianzheng {
@@ -857,6 +862,7 @@ mod grip_tests {
             polys: vec![],
             arrow_tips: vec![],
             elevation: None,
+            drawing_index: None,
         };
         // 直墙：两条平行竖线，间距 240mm（方向相反，起点不对应）。
         let t = wall(vec![

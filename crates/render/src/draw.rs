@@ -327,6 +327,21 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                     }
                 }
             }
+            // 索引图名/索引指针（TCH_DRAWINGINDEX/TCH_INDEXPOINTER）圆圈几何：一个圆圈 + 圆内
+            // 一条水平分隔线（圆内上部图号文字、下部比例/图名，文字已走 texts 渲染）。圆心 =
+            // 插入基点，直径 = tail[7]×pscale（mm）。直径=tail[7] 是假设，待真实图纸验证
+            // （天正标准≈10mm）。
+            if t.class_name == "TCH_DRAWINGINDEX" || t.class_name == "TCH_INDEXPOINTER" {
+                if let Some((cx, cy, diameter)) = t.drawing_index {
+                    let r = diameter / 2.0;
+                    let c = cadcraft_geom::Circle::new(Vec2::new(cx, cy), r);
+                    let mut pts = Vec::new();
+                    c.tessellate(tol, &mut pts);
+                    stroke(b, &pts);
+                    // 圆内水平分隔线：y = 圆心 y，x 从圆心-半径 到 圆心+半径。
+                    stroke(b, &[Vec2::new(cx - r, cy), Vec2::new(cx + r, cy)]);
+                }
+            }
             // 天正文字（标注/轴号/标高等，类型 38 图元）。旋转角从 direction 余弦还原：
             // 横向文字（rotation≈0，轴号）居中于 position+height/2；竖向文字（rotation≈±90°，
             // 尺寸标注）左对齐、position 即基线（偏离尺寸线的距离由 position 决定）。
