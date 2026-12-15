@@ -237,7 +237,11 @@ fn entity_distance_in<'a>(d: &'a Drawing, e: &Entity, view: &mut ViewportBounds<
     let polys = hit_polylines_in(d, e, view, tol);
     let mut best = polys.iter().map(|pl| dist_to_polyline(pl, p)).fold(f64::INFINITY, f64::min);
     let filled = matches!(e.kind, EntityKind::Text(_) | EntityKind::MText(_) | EntityKind::AttDef(_) | EntityKind::Table(_))
-        || matches!(e.kind, EntityKind::Tolerance(_));
+        || matches!(e.kind, EntityKind::Tolerance(_))
+        // 天正「纯文字」实体（多行文本/轴号/标高等，无 segments/circles/polys 只有 texts）：
+        // entity_bounds 已含文字框（见 extents.rs），落在框内即距离 0。墙/柱等有几何的
+        // 天正实体仍沿线命中，不因 bbox 而 filled。
+        || matches!(&e.kind, EntityKind::Tianzheng(t) if !t.texts.is_empty() && t.segments.is_empty() && t.circles.is_empty() && t.polys.is_empty());
     if (filled && entity_bounds(d, e, 0).contains(p)) || in_blank_mtext(d, e, p) || in_text(d, e, view, p) {
         best = 0.0;
     }

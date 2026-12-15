@@ -917,6 +917,45 @@ fn bounds_in<'a>(
         // A proxy measures as its proxy graphics draw. An OLE object's content is not drawn, but its
         // frame is, so the frame counts (#2422).
         EntityKind::Unknown(u) if !u.graphics.is_empty() || u.is_ole_frame() => unknown_bounds(d, u, depth, blocks, in_drawing, off_counts, frozen),
+        // 天正实体：几何（墙线段/柱截面圆/填充多边形）与 prims 一致；纯文字实体只有 texts，
+        // 需按 draw.rs 相同的对齐方式算每个文字框，否则 bounds 为空、点选/窗口选择都选不中。
+        EntityKind::Tianzheng(t) => {
+            let mut b = Bounds2::EMPTY;
+            for &(x1, y1, _, x2, y2, _) in &t.segments {
+                b = b.union(&Bounds2::from_points([Vec2::new(x1, y1), Vec2::new(x2, y2)]));
+            }
+            for &(x, y, _, r) in &t.circles {
+                let c = Vec2::new(x, y);
+                b = b.union(&Bounds2::new(c - Vec2::new(r, r), c + Vec2::new(r, r)));
+            }
+            for poly in &t.polys {
+                b = b.union(&Bounds2::from_points(poly.iter().map(|&(x, y, _)| Vec2::new(x, y))));
+            }
+            for tx in &t.texts {
+                let halign = match tx.alignment {
+                    11 => crate::HAlign::Center,
+                    12 => crate::HAlign::Right,
+                    _ => crate::HAlign::Left, // 10 / 14 / 默认
+                };
+                let valign = if t.class_name == "TCH_SHEET" { crate::VAlign::Middle } else { crate::VAlign::Baseline };
+                let text = crate::Text {
+                    insert: crate::geom::Vec3::new(tx.x, tx.y, 0.0),
+                    align_pt: Some(crate::geom::Vec3::new(tx.x, tx.y, 0.0)),
+                    height: tx.height,
+                    value: tx.text.clone(),
+                    rotation: tx.rotation,
+                    width_factor: tx.width_factor,
+                    oblique: 0.0,
+                    style: if tx.font.is_empty() { "Standard".into() } else { tx.font.clone() },
+                    halign,
+                    valign,
+                    backwards: false,
+                    upside_down: false,
+                };
+                b = b.union(&text_box(d, &text, drawn_text(&tx.text)));
+            }
+            b
+        }
         kind => {
             let mut b = Bounds2::EMPTY;
             for p in kind.prims() {

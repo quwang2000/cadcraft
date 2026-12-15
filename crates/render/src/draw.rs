@@ -336,7 +336,13 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                         12 => cadcraft_doc::HAlign::Right,
                         _ => cadcraft_doc::HAlign::Left, // 10 / 14 / 默认
                     };
-                    let valign = cadcraft_doc::VAlign::Baseline;
+                    // 表格单元格「垂直居中」（Frida 实测 GetCellVerMode=2=kTextVertMid），
+                    // 用 Middle 对齐；其他天正文字仍是基线（Baseline）。
+                    let valign = if t.class_name == "TCH_SHEET" {
+                        cadcraft_doc::VAlign::Middle
+                    } else {
+                        cadcraft_doc::VAlign::Baseline
+                    };
                     // type 38 的 x/y 是「对齐参考点」（天正渲染时做 Align2Base 对齐变换），不是插入点。
                     // 这里把 x/y 同时作为 align_pt 与 insert：居中/右对齐时 place_text_entity 用 align_pt
                     // 算 justify_offset（baseline 起点 = align_pt + (-width·{0,½,1}, 0)，与 Align2Base 一致，

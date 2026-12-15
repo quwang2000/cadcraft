@@ -372,8 +372,8 @@ impl EntityKind {
             // shape's hatch is left out: its outline is drawn too, and the hatch's sides (72 for an
             // ellipse) would offer snaps inside it.
             EntityKind::Unknown(u) => u.graphics.iter().filter(|g| !matches!(g.kind, EntityKind::Hatch(_))).flat_map(|g| g.kind.prims()).collect(),
-            // 天正几何：墙线段（Seg）+ 柱截面圆（Circle）+ 填充多边形（Fill）。文字不在此列
-            // （draw.rs 单独画），但几何 prims 让 bounds_of 能算边界、窗口选择能选中。
+            // 天正几何：墙线段（Seg）+ 柱截面圆（Circle）+ 填充多边形（Fill）+ 文字插入点（Point）。
+            // 文字插入点作为点图元，让 trim/snap/dimension 命令读到（纯文字实体也因此能被选中）。
             EntityKind::Tianzheng(t) => {
                 let mut v: Vec<Prim> = t
                     .segments
@@ -382,6 +382,7 @@ impl EntityKind {
                     .collect();
                 v.extend(t.circles.iter().map(|&(x, y, _, r)| Prim::Circle(GCircle::new(Vec2::new(x, y), r))));
                 v.extend(t.polys.iter().filter(|p| !p.is_empty()).map(|p| Prim::Fill(p.iter().map(|&(x, y, _)| Vec2::new(x, y)).collect())));
+                v.extend(t.texts.iter().map(|tx| Prim::Point(Vec2::new(tx.x, tx.y))));
                 v
             }
         }
