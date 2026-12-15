@@ -21,7 +21,9 @@ fn main() {
             br.set_position_in_bits(base + off);
             let v = br.read_byte();
             if v != 20 { continue; }
-            let a = br.read_bit_double(); // Y
+            let sid = br.read_handle(); // 样式ID（readHardPointerId vtable 0x88）
+            let _content = br.read_variable_text(); // 内容（readString 明文）
+            let a = br.read_bit_double(); // 位置点 Y
             let b = br.read_bit_double(); // Z
             let c = br.read_bit_double(); // X
             // 字高 = readString（main 流 BS 长度 + UTF-16 密文）
