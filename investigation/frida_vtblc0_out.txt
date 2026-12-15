@@ -1,0 +1,51 @@
+attached 35148
+INFO base=560000
+--- READY, 请【重开图纸】 ---
+loaded, 120s 窗口（需重开图纸）...
+ERR TypeError: cannot read property 'path' of undefined
+attached 35148
+INFO base=560000
+--- READY, 请【重开图纸】 ---
+loaded, 120s 窗口（需重开图纸）...
+vtable=7ffdceb5c660  [0xc0]readString=7ffdce067290  [0x188]readDouble=7ffdce0a11e0  [0x158]readByte=7ffdce06f040  version=20
+  push rbp
+  push rsi
+  push rdi
+  push r12
+  push r13
+  push r14
+  push r15
+  sub rsp, 0xe0
+  lea rbp, [rsp + 0x30]
+  mov qword ptr [rbp + 0x100], rbx
+  mov rax, qword ptr [rip + 0xfa0dca]
+  xor rax, rbp
+  mov qword ptr [rbp + 0xa8], rax
+  mov rsi, rdx
+  mov qword ptr [rbp + 0x20], rdx
+  mov r12, rcx
+  mov qword ptr [rbp + 0x10], rcx
+  test rdx, rdx
+  je 0x7ffdce1e8528
+  xor eax, eax
+  mov r15d, eax
+  mov qword ptr [rbp + 8], rax
+  cmp byte ptr [rcx + 0x1c0], al
+  je 0x7ffdce067322
+  mov ecx, dword ptr [rcx + 0x40]
+  add rcx, qword ptr [r12 + 0x48]
+  movsxd rax, dword ptr [r12 + 0x10]
+  lea r15, [rax + rcx*8]
+  mov qword ptr [rbp + 8], r15
+  mov rdi, qword ptr [r12 + 0x1b8]
+  mov rdx, rdi
+  sar rdx, 3
+  lea rcx, [r12 + 0x10]
+  call 0x7ffdce0a563c
+  test eax, eax
+  jne 0x7ffdce067322
+  and edi, 7
+  mov dword ptr [r12 + 0x10], edi
+  mov rax, qword ptr [r12]
+  lea rdx, [rbp + 0x50]
+=== done ===

@@ -1,0 +1,5 @@
+attached 23580
+INFO base=1380000
+--- ready, 90s: 天正 ZOOM E ---
+loaded, 90s window...
+=== done ===

@@ -41,6 +41,7 @@ fn properties_set_edits_tianzheng_field_through_hook() {
                 circles: vec![],
                 polys: vec![],
                 arrow_tips: vec![],
+                elevation_vertex: None,
             }),
         )
         .unwrap()

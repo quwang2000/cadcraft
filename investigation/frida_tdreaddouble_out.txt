@@ -1,0 +1,74 @@
+attached 42904
+INFO base=1380000
+--- READY, 请【重开图纸】触发 dwgInFields ---
+loaded, 120s 窗口（需重开图纸）...
+=== done ===
+attached 42904
+INFO base=1380000
+--- READY, 请【重开图纸】触发 dwgInFields ---
+loaded, 120s 窗口（需重开图纸）...
+attached 42904
+INFO base=1380000
+--- READY, 请【重开图纸】 ---
+loaded, 120s 窗口（需重开图纸）...
+TDReadDouble ver=20 值=100.000000  out=1e0bcc748b0
+TDReadDouble ver=20 值=0.000000  out=1e0bcc748b8
+TDReadDouble ver=20 值=4.712389  out=1e0bcc749f8
+TDReadDouble ver=20 值=-7.375000  out=1e0bcc74a00
+TDReadDouble ver=20 值=1200.000000  out=26377fcf28
+TDReadDouble ver=20 值=1000.000000  out=26377fcf28
+TDReadDouble ver=20 值=8100.000000  out=26377fcf28
+TDReadDouble ver=20 值=1000.000000  out=26377fcf28
+TDReadDouble ver=20 值=1200.000000  out=26377fcf28
+TDReadDouble ver=20 值=100.000000  out=1e0c9ef9240
+TDReadDouble ver=20 值=1.570796  out=1e0c9ef9248
+TDReadDouble ver=20 值=3.500000  out=1e0c9ef9378
+TDReadDouble ver=20 值=0.000000  out=1e0c9ef9380
+TDReadDouble ver=20 值=13.200000  out=1e0c9ef93c0
+TDReadDouble ver=20 值=-1000.000000  out=1e0c9ef93d8
+TDReadDouble ver=20 值=100.000000  out=1e0c81c7a20
+TDReadDouble ver=20 值=0.000000  out=1e0c81c7a28
+TDReadDouble ver=20 值=5.000000  out=1e0c81c7b70
+TDReadDouble ver=20 值=0.000000  out=1e0c81c7b78
+TDReadDouble ver=20 值=100.000000  out=1e0bcc72b20
+TDReadDouble ver=20 值=0.000000  out=1e0bcc72b28
+TDReadDouble ver=20 值=0.000000  out=1e0bcc72c68
+TDReadDouble ver=20 值=7.643504  out=1e0bcc72c70
+TDReadDouble ver=20 值=2100.000000  out=26377fcf28
+TDReadDouble ver=20 值=100.000000  out=1e0c9ef9660
+TDReadDouble ver=20 值=0.000000  out=1e0c9ef9668
+TDReadDouble ver=20 值=3.500000  out=1e0c9ef9798
+TDReadDouble ver=20 值=0.000000  out=1e0c9ef97a0
+TDReadDouble ver=20 值=12.480000  out=1e0c9ef97e0
+TDReadDouble ver=20 值=-1000.000000  out=1e0c9ef97f8
+TDReadDouble ver=20 值=100.000000  out=1e0bcc73330
+TDReadDouble ver=20 值=0.000000  out=1e0bcc73338
+TDReadDouble ver=20 值=4.712389  out=1e0bcc73478
+TDReadDouble ver=20 值=-5.896974  out=1e0bcc73480
+TDReadDouble ver=20 值=600.000000  out=26377fcf28
+TDReadDouble ver=20 值=1500.000000  out=26377fcf28
+TDReadDouble ver=20 值=700.000000  out=26377fcf28
+TDReadDouble ver=20 值=1500.000000  out=26377fcf28
+TDReadDouble ver=20 值=700.000000  out=26377fcf28
+TDReadDouble ver=20 值=100.000000  out=1e0bcc76ba0
+TDReadDouble ver=20 值=0.000000  out=1e0bcc76ba8
+TDReadDouble ver=20 值=4.712389  out=1e0bcc76ce8
+TDReadDouble ver=20 值=8.464461  out=1e0bcc76cf0
+TDReadDouble ver=20 值=999.649639  out=26377fcf28
+TDReadDouble ver=20 值=100.000000  out=1e0bcc72dd0
+TDReadDouble ver=20 值=0.000000  out=1e0bcc72dd8
+TDReadDouble ver=20 值=4.712389  out=1e0bcc72f18
+TDReadDouble ver=20 值=-9.226974  out=1e0bcc72f20
+TDReadDouble ver=20 值=300.000000  out=26377fcf28
+TDReadDouble ver=20 值=100.000000  out=1e0bcc76e50
+TDReadDouble ver=20 值=0.000000  out=1e0bcc76e58
+TDReadDouble ver=20 值=4.712389  out=1e0bcc76f98
+TDReadDouble ver=20 值=7.843026  out=1e0bcc76fa0
+TDReadDouble ver=20 值=750.000000  out=26377fcf28
+TDReadDouble ver=20 值=100.000000  out=1e0df4df410
+TDReadDouble ver=20 值=0.000000  out=1e0df4df418
+TDReadDouble ver=20 值=0.400000  out=1e0df4df560
+TDReadDouble ver=20 值=3.100000  out=1e0df4df568
+TDReadDouble ver=20 值=0.000000  out=1e0df4df588
+TDReadDouble ver=20 值=0.000000  out=1e0df4df5a0
+=== done ===

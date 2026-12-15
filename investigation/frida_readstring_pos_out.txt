@@ -1,0 +1,258 @@
+attached 15408
+INFO base=13a0000
+--- READY, 请【重开图纸】 ---
+loaded, 120s 窗口（需重开图纸）...
+INFO hooked readString
+readString bitpos=1157 units=17f0 a1e 243
+readString bitpos=1871 units=d050 9ff 243
+readString bitpos=2521 units=3ff0 fef 243
+readString bitpos=2627 units=1ad0 9fe 243
+readString bitpos=3021 units=1ad0 9fe 243
+readString bitpos=3399 units=1ad0 9fe 243
+readString bitpos=3761 units=d050 9ff 243
+readString bitpos=4379 units=3af0 fef 243
+readString bitpos=4485 units=d050 9ff 243
+readString bitpos=5135 units=e4f0 9ff 243
+readString bitpos=5817 units=3c70 fef 243
+readString bitpos=5923 units=1400 a1e 243
+readString bitpos=6669 units=1400 a1e 243
+readString bitpos=7415 units=2270 a1e 243
+readString bitpos=8161 units=1f60 a1e 243
+readString bitpos=8907 units=1f60 a1e 243
+readString bitpos=9653 units=3b50 fef 243
+readString bitpos=959 units=4250 fef 243
+readString bitpos=1113 units=bf10 ca1 243
+readString bitpos=1115 units=bf30 ca1 243
+readString bitpos=1117 units=bd90 ca1 243
+readString bitpos=1119 units=be40 ca1 243
+readString bitpos=564 units=4750 fef 243
+readString bitpos=686 units=c100 ca1 243
+readString bitpos=412 units=4950 fef 243
+readString bitpos=412 units=50f0 fef 243
+readString bitpos=412 units=4a90 fef 243
+readString bitpos=348 units=5090 fef 243
+readString bitpos=412 units=4e30 fef 243
+readString bitpos=619 units=e7f0 9ff 243
+readString bitpos=1237 units=4fb0 fef 243
+readString bitpos=1375 units=3000 a1e 243
+readString bitpos=2089 units=e310 9ff 243
+readString bitpos=2739 units=4f10 fef 243
+readString bitpos=2845 units=5170 fef 243
+readString bitpos=2967 units=4110 9fe 243
+readString bitpos=3361 units=4490 9fe 243
+readString bitpos=3723 units=
+readString bitpos=4341 units=4cb0 fef 243
+readString bitpos=4447 units=e490 9ff 243
+readString bitpos=5097 units=
+readString bitpos=5747 units=5110 fef 243
+readString bitpos=5853 units=4df0 fef 243
+readString bitpos=5959 units=4fd0 fef 243
+readString bitpos=6033 units=
+readString bitpos=6715 units=2c10 a1e 243
+readString bitpos=7493 units=4cb0 fef 243
+readString bitpos=7631 units=bfc0 ca1 243
+readString bitpos=7633 units=4df0 fef 243
+readString bitpos=437 units=e490 9ff 243
+readString bitpos=1055 units=4a90 fef 243
+readString bitpos=1193 units=2e40 a1e 243
+readString bitpos=1907 units=e490 9ff 243
+readString bitpos=2557 units=5170 fef 243
+readString bitpos=2663 units=3910 9fe 243
+readString bitpos=3057 units=5170 fef 243
+readString bitpos=3147 units=4cf0 fef 243
+readString bitpos=3237 units=4cf0 fef 243
+readString bitpos=3327 units=5170 fef 243
+readString bitpos=3417 units=3910 9fe 243
+readString bitpos=3779 units=d350 9ff 243
+readString bitpos=4397 units=4ff0 fef 243
+readString bitpos=4503 units=5170 fef 243
+readString bitpos=4689 units=d350 9ff 243
+readString bitpos=5339 units=e130 9ff 243
+readString bitpos=5989 units=4cf0 fef 243
+readString bitpos=6095 units=4ff0 fef 243
+readString bitpos=401 units=e610 9ff 243
+readString bitpos=1019 units=4cf0 fef 243
+readString bitpos=1157 units=2eb0 a1e 243
+readString bitpos=1871 units=e130 9ff 243
+readString bitpos=2521 units=4e90 fef 243
+readString bitpos=2627 units=4490 9fe 243
+readString bitpos=3021 units=3910 9fe 243
+readString bitpos=3399 units=4390 9fe 243
+readString bitpos=3761 units=e4f0 9ff 243
+readString bitpos=4379 units=4cf0 fef 243
+readString bitpos=4485 units=d470 9ff 243
+readString bitpos=5135 units=d770 9ff 243
+readString bitpos=5785 units=4cf0 fef 243
+attached 15408
+INFO base=13a0000
+--- READY, 请【重开图纸】 ---
+loaded, 120s 窗口（需重开图纸）...
+INFO hooked readString
+readString bitpos=1157 units=193 1ab 193 1ab 193 1ab 193 1ab 193 1ab 193 1ab
+readString bitpos=1871 units=193 1ab 193 1ab 193 1ab 193 1ab 193 1ab 193 1ab
+readString bitpos=2521 units=194 199 193 1ab 194 199
+readString bitpos=2627 units=54 44 42 58 44 41 54 41 4d 41 50 5f
+readString bitpos=3021 units=54 32 30 56 39 5f 64 52 65 61 6c 44
+readString bitpos=3399 units=54 44 42 58 44 41 54 41 4d 41 50 5f
+readString bitpos=3761 units=7b 32 30 39 39 34 33 41 41 2d 34 32
+readString bitpos=4379 units=193 1ab 193 1ab 194 192
+readString bitpos=4485 units=194 192 194 198 194 199 194 193 194 195 194 199
+readString bitpos=5135 units=193 1a9 193 1ab 194 192 193 1ab 193 1ab 193 1ab
+readString bitpos=5817 units=194 193 194 194 194 199
+readString bitpos=5923 units=193 1ab 193 1ab 193 1ab 193 1ab 193 1ab 193 1ab
+readString bitpos=6669 units=193 1ab 193 1ab 193 1ab 193 1ab 193 1ab 193 1ab
+readString bitpos=7415 units=193 1ab 193 1ab 193 1ab 193 1ab 193 1ab 193 1ab
+readString bitpos=8161 units=193 1ab 193 1ab 193 1ab 193 1ab 193 1ab 193 1ab
+readString bitpos=8907 units=193 1ab 194 193 194 192 193 1a9 194 192 193 1ab
+readString bitpos=9653 units=194 194 193 1ab 194 194
+readString bitpos=959 units=5f 54 43 48 5f 41 52 43 48
+readString bitpos=1113 units=
+readString bitpos=1115 units=
+readString bitpos=1117 units=
+readString bitpos=1119 units=
+readString bitpos=564 units=42 79 4c 61 79 65 72
+readString bitpos=686 units=
+readString bitpos=412 units=46 4d 7532 31 30 32 32
+readString bitpos=412 units=46 4d 7532 31 30 32 32
+readString bitpos=412 units=46 4d 4e59 31 30 32 32
+readString bitpos=348 units=33 2e 35 30 30
+readString bitpos=412 units=46 4d 4e59 31 30 32 32
+readString bitpos=619 units=7b 31 34 46 30 32 34 36 36 2d 38 45
+readString bitpos=1237 units=193 1a8 194 195 193 1aa 193 1aa
+readString bitpos=1375 units=193 1ab 193 1ab 193 1ab 193 1ab 193 1ab 193 1ab
+readString bitpos=2089 units=194 193 194 193 194 198 194 199 194 195 194 198
+readString bitpos=2739 units=193 1a9 193 1ab 194 198
+readString bitpos=2845 units=6807 9ad8 6ce8 91ca 5728 53f3 4fa7
+readString bitpos=2967 units=54 44 42 58 44 41 54 41 4d 41 50 5f
+readString bitpos=3361 units=54 44 42 58 44 41 54 41 4d 41 50 5f
+readString bitpos=3723 units=7b 32 30 39 39 34 33 41 41 2d 34 32
+readString bitpos=4341 units=194 195 193 1ab 194 194
+readString bitpos=4447 units=193 1ab 193 1ab 193 1ab 193 1ab 193 1ab 193 1ab
+readString bitpos=5097 units=193 1ab 193 1ab 193 1ab 193 1ab 193 1ab 193 1ab
+readString bitpos=5747 units=193 1aa 194 192 193 1ab
+readString bitpos=5853 units=193 1a9 193 1ab 194 199
+readString bitpos=5959 units=30 2e 30 30
+readString bitpos=6033 units=194 199 193 1a9 193 1ab 193 1ab 193 1ab 193 1ab
+readString bitpos=6715 units=193 1ab 193 1ab 193 1ab 193 1ab 193 1ab 193 1ab
+readString bitpos=7493 units=194 194 194 199 194 194 193 1a9
+readString bitpos=7631 units=
+readString bitpos=7633 units=194 192 193 1ab 193 1aa
+readString bitpos=437 units=7b 31 34 46 30 32 34 36 36 2d 38 45
+readString bitpos=1055 units=19a 1b2 19b 199 19a 1b1 19a 1b2
+readString bitpos=1193 units=19a 1b2 19a 1b2 19a 1b2 19a 1b2 19a 1b2 19a 1b2
+readString bitpos=1907 units=19a 1b2 19a 1b2 19a 1b2 19a 1b2 19a 1b2 19a 1b2
+readString bitpos=2557 units=19b 19c 19a 1b2 19b 199
+readString bitpos=2663 units=54 44 42 58 44 41 54 41 4d 41 50 5f
+readString bitpos=3057 units=54 32 30 64 31
+readString bitpos=3147 units=54 32 30 64 32
+readString bitpos=3237 units=54 32 30 64 33
+readString bitpos=3327 units=54 32 30 64 34
+readString bitpos=3417 units=54 44 42 58 44 41 54 41 4d 41 50 5f
+readString bitpos=3779 units=7b 32 30 39 39 34 33 41 41 2d 34 32
+readString bitpos=4397 units=19b 1a0 19a 1b2 19b 199
+readString bitpos=4503 units=32 39 2e 35 37 6d 5e 55 32 5e 55
+readString bitpos=4689 units=19a 1b2 19a 1b2 19a 1b2 19a 1b2 19a 1b2 19a 1b2
+readString bitpos=5339 units=19a 1b2 19a 1b2 19a 1b2 19a 1b2 19a 1b2 19a 1b2
+readString bitpos=5989 units=19b 19c 19b 199 19b 19f
+readString bitpos=6095 units=19a 1b2 19a 1b2 19a 1af
+readString bitpos=401 units=7b 45 44 33 30 45 39 41 36 2d 36 43
+readString bitpos=1019 units=1c6 1c7 1c6 1c8 1c5 1dc 1c6 1c9
+readString bitpos=1157 units=1c5 1db 1c5 1db 1c5 1db 1c5 1db 1c5 1db 1c5 1db
+readString bitpos=1871 units=1c5 1db 1c5 1db 1c5 1db 1c5 1db 1c5 1db 1c5 1db
+readString bitpos=2521 units=1c5 1db 1c5 1db 1c6 1c7
+readString bitpos=2627 units=54 44 42 58 44 41 54 41 4d 41 50 5f
+readString bitpos=3021 units=54 32 30 56 39 5f 64 52 65 61 6c 44
+readString bitpos=3399 units=54 44 42 58 44 41 54 41 4d 41 50 5f
+readString bitpos=3761 units=7b 32 30 39 39 34 33 41 41 2d 34 32
+readString bitpos=4379 units=1c5 1da 1c5 1db 1c5 1da
+readString bitpos=4485 units=1c5 1db 1c5 1db 1c5 1db 1c5 1db 1c5 1db 1c5 1db
+readString bitpos=5135 units=1c5 1db 1c5 1dc 1c5 1db 1c6 1c9 1c5 1db 1c6 1c4
+readString bitpos=5785 units=1c6 1c5 1c5 1da 1c6 1c8
+=== done ===
+attached 15408
+INFO base=13a0000
+--- READY, 请【重开图纸】 ---
+loaded, 120s 窗口（需重开图纸）...
+INFO hooked readString
+readString bitpos=1157 utf16=193 1ab 193 1ab 193 1ab 193 1ab 193 1ab cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=1871 utf16=193 1ab 193 1ab 193 1ab 193 1ab 193 1ab cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=2521 utf16=194 199 193 1ab 194 199 cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=2627 utf16=54 44 42 58 44 41 54 41 4d 41 cstr=54 fffd 44 fffd 42 fffd 58 fffd 44 fffd
+readString bitpos=3021 utf16=54 32 30 56 39 5f 64 52 65 61 cstr=54 fffd 32 fffd 30 fffd 56 fffd 39 fffd
+readString bitpos=3399 utf16=54 44 42 58 44 41 54 41 4d 41 cstr=54 fffd 44 fffd 42 fffd 58 fffd 44 fffd
+readString bitpos=3761 utf16=7b 32 30 39 39 34 33 41 41 2d cstr=7b fffd 32 fffd 30 fffd 39 fffd 39 fffd
+readString bitpos=4379 utf16=193 1ab 193 1ab 194 192 cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=4485 utf16=194 192 194 198 194 199 194 193 194 195 cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=5135 utf16=193 1a9 193 1ab 194 192 193 1ab 193 1ab cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=5817 utf16=194 193 194 194 194 199 cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=5923 utf16=193 1ab 193 1ab 193 1ab 193 1ab 193 1ab cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=6669 utf16=193 1ab 193 1ab 193 1ab 193 1ab 193 1ab cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=7415 utf16=193 1ab 193 1ab 193 1ab 193 1ab 193 1ab cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=8161 utf16=193 1ab 193 1ab 193 1ab 193 1ab 193 1ab cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=8907 utf16=193 1ab 194 193 194 192 193 1a9 194 192 cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=9653 utf16=194 194 193 1ab 194 194 cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=959 utf16=5f 54 43 48 5f 41 52 43 48 cstr=5f fffd 54 fffd 43 fffd 48 fffd 5f fffd
+readString bitpos=1113 utf16= cstr=fffd fffd 3a b 3b 2 fffd fffd fffd 33
+readString bitpos=1115 utf16= cstr=fffd fffd 3a b 3b 2 fffd fffd fffd 33
+readString bitpos=1117 utf16= cstr=fffd fffd 3a b 3b 2 fffd fffd fffd 33
+readString bitpos=1119 utf16= cstr=fffd fffd 3a b 3b 2 fffd fffd fffd 33
+readString bitpos=564 utf16=42 79 4c 61 79 65 72 cstr=42 fffd 79 fffd 4c fffd 61 fffd 79 fffd
+readString bitpos=686 utf16= cstr=fffd fffd fffd fffd fffd fffd fffd fffd fffd 33
+readString bitpos=412 utf16=46 4d 7532 31 30 32 32 cstr=46 fffd 4d fffd 32 75 31 fffd 30 fffd
+readString bitpos=412 utf16=46 4d 7532 31 30 32 32 cstr=46 fffd 4d fffd 32 75 31 fffd 30 fffd
+readString bitpos=412 utf16=46 4d 4e59 31 30 32 32 cstr=46 fffd 4d fffd 59 4e 31 fffd 30 fffd
+readString bitpos=348 utf16=33 2e 35 30 30 cstr=33 fffd 2e fffd 35 fffd 30 fffd 30 fffd
+readString bitpos=412 utf16=46 4d 4e59 31 30 32 32 cstr=46 fffd 4d fffd 59 4e 31 fffd 30 fffd
+readString bitpos=619 utf16=7b 31 34 46 30 32 34 36 36 2d cstr=7b fffd 31 fffd 34 fffd 46 fffd 30 fffd
+readString bitpos=1237 utf16=193 1a8 194 195 193 1aa 193 1aa cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=1375 utf16=193 1ab 193 1ab 193 1ab 193 1ab 193 1ab cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=2089 utf16=194 193 194 193 194 198 194 199 194 195 cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=2739 utf16=193 1a9 193 1ab 194 198 cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=2845 utf16=6807 9ad8 6ce8 91ca 5728 53f3 4fa7 cstr=7 68 61a fffd 6c 291 28 57 fffd 53
+readString bitpos=2967 utf16=54 44 42 58 44 41 54 41 4d 41 cstr=54 fffd 44 fffd 42 fffd 58 fffd 44 fffd
+readString bitpos=3361 utf16=54 44 42 58 44 41 54 41 4d 41 cstr=54 fffd 44 fffd 42 fffd 58 fffd 44 fffd
+readString bitpos=3723 utf16=7b 32 30 39 39 34 33 41 41 2d cstr=7b fffd 32 fffd 30 fffd 39 fffd 39 fffd
+readString bitpos=4341 utf16=194 195 193 1ab 194 194 cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=4447 utf16=193 1ab 193 1ab 193 1ab 193 1ab 193 1ab cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=5097 utf16=193 1ab 193 1ab 193 1ab 193 1ab 193 1ab cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=5747 utf16=193 1aa 194 192 193 1ab cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=5853 utf16=193 1a9 193 1ab 194 199 cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=5959 utf16=30 2e 30 30 cstr=30 fffd 2e fffd 30 fffd 30 fffd fffd fffd
+readString bitpos=6033 utf16=194 199 193 1a9 193 1ab 193 1ab 193 1ab cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=6715 utf16=193 1ab 193 1ab 193 1ab 193 1ab 193 1ab cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=7493 utf16=194 194 194 199 194 194 193 1a9 cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=7631 utf16= cstr=fffd fffd fffd fffd fffd fffd fffd fffd fffd 33
+readString bitpos=7633 utf16=194 192 193 1ab 193 1aa cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=437 utf16=7b 31 34 46 30 32 34 36 36 2d cstr=7b fffd 31 fffd 34 fffd 46 fffd 30 fffd
+readString bitpos=1055 utf16=19a 1b2 19b 199 19a 1b1 19a 1b2 cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=1193 utf16=19a 1b2 19a 1b2 19a 1b2 19a 1b2 19a 1b2 cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=1907 utf16=19a 1b2 19a 1b2 19a 1b2 19a 1b2 19a 1b2 cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=2557 utf16=19b 19c 19a 1b2 19b 199 cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=2663 utf16=54 44 42 58 44 41 54 41 4d 41 cstr=54 fffd 44 fffd 42 fffd 58 fffd 44 fffd
+readString bitpos=3057 utf16=54 32 30 64 31 cstr=54 fffd 32 fffd 30 fffd 64 fffd 31 fffd
+readString bitpos=3147 utf16=54 32 30 64 32 cstr=54 fffd 32 fffd 30 fffd 64 fffd 32 fffd
+readString bitpos=3237 utf16=54 32 30 64 33 cstr=54 fffd 32 fffd 30 fffd 64 fffd 33 fffd
+readString bitpos=3327 utf16=54 32 30 64 34 cstr=54 fffd 32 fffd 30 fffd 64 fffd 34 fffd
+readString bitpos=3417 utf16=54 44 42 58 44 41 54 41 4d 41 cstr=54 fffd 44 fffd 42 fffd 58 fffd 44 fffd
+readString bitpos=3779 utf16=7b 32 30 39 39 34 33 41 41 2d cstr=7b fffd 32 fffd 30 fffd 39 fffd 39 fffd
+readString bitpos=4397 utf16=19b 1a0 19a 1b2 19b 199 cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=4503 utf16=32 39 2e 35 37 6d 5e 55 32 5e cstr=32 fffd 39 fffd 2e fffd 35 fffd 37 fffd
+readString bitpos=4689 utf16=19a 1b2 19a 1b2 19a 1b2 19a 1b2 19a 1b2 cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=5339 utf16=19a 1b2 19a 1b2 19a 1b2 19a 1b2 19a 1b2 cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=5989 utf16=19b 19c 19b 199 19b 19f cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=6095 utf16=19a 1b2 19a 1b2 19a 1af cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=401 utf16=7b 45 44 33 30 45 39 41 36 2d cstr=7b fffd 45 fffd 44 fffd 33 fffd 30 fffd
+readString bitpos=1019 utf16=1c6 1c7 1c6 1c8 1c5 1dc 1c6 1c9 cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=1157 utf16=1c5 1db 1c5 1db 1c5 1db 1c5 1db 1c5 1db cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=1871 utf16=1c5 1db 1c5 1db 1c5 1db 1c5 1db 1c5 1db cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=2521 utf16=1c5 1db 1c5 1db 1c6 1c7 cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=2627 utf16=54 44 42 58 44 41 54 41 4d 41 cstr=54 fffd 44 fffd 42 fffd 58 fffd 44 fffd
+readString bitpos=3021 utf16=54 32 30 56 39 5f 64 52 65 61 cstr=54 fffd 32 fffd 30 fffd 56 fffd 39 fffd
+readString bitpos=3399 utf16=54 44 42 58 44 41 54 41 4d 41 cstr=54 fffd 44 fffd 42 fffd 58 fffd 44 fffd
+readString bitpos=3761 utf16=7b 32 30 39 39 34 33 41 41 2d cstr=7b fffd 32 fffd 30 fffd 39 fffd 39 fffd
+readString bitpos=4379 utf16=1c5 1da 1c5 1db 1c5 1da cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=4485 utf16=1c5 1db 1c5 1db 1c5 1db 1c5 1db 1c5 1db cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=5135 utf16=1c5 1db 1c5 1dc 1c5 1db 1c6 1c9 1c5 1db cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+readString bitpos=5785 utf16=1c6 1c5 1c5 1da 1c6 1c8 cstr=fffd 1 fffd 1 fffd 1 fffd 1 fffd 1
+=== done ===
+=== done ===

@@ -1,0 +1,22 @@
+attached 22504
+INFO base=e50000
+--- READY, 请【重开图纸】 ---
+loaded, 120s 窗口（需重开图纸）...
+readSoftPointerId = 7ffd95880718
+sp#1 pos40=54 pos28=8 pos50=785 out=127ca288f10
+  -> handle=0
+sp#2 pos40=54 pos28=8 pos50=785 out=127ca288f18
+  -> handle=0
+sp#3 pos40=7 pos28=8 pos50=45 out=25e73fcb08
+  -> handle=12786065cf0
+sp#4 pos40=7 pos28=8 pos50=54 out=25e73fcb08
+  -> handle=12786065cf0
+sp#5 pos40=7 pos28=8 pos50=54 out=25e73fcb08
+  -> handle=12786065d00
+sp#6 pos40=40 pos28=8 pos50=3499 out=12802998090
+  -> handle=0
+sp#7 pos40=40 pos28=8 pos50=3499 out=12802998098
+  -> handle=0
+sp#8 pos40=40 pos28=8 pos50=2061 out=12802998250
+  -> handle=0
+=== done ===

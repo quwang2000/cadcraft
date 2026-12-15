@@ -1,0 +1,5 @@
+attached 4696
+INFO modules matching tch_kernal:
+MOD tch_kernal.arx base=0x680000 size=0xa14000 c:\tangent\tarcht30v1\sys24x64\tch_kernal.arx
+--- ready ---
+waiting 3s...

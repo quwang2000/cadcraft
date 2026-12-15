@@ -1,0 +1,5 @@
+attached 23580
+INFO base=1380000
+--- ready, 40s: 天正 ZOOM E 触发渲染 ---
+loaded, 90s window...
+=== done ===

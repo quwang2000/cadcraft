@@ -1,0 +1,4 @@
+attached
+INFO base=1380000
+--- ready, 60s: 天正重开图纸触发 dwgInFields ---
+loaded, 60s window（需重开图纸）...

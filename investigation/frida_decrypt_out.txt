@@ -81,3 +81,153 @@ attached 31104
   0xcd  int3 
   0xce  int3 
 === done ===
+attached 40116
+INFO base=970000
+--- READY, 请【重开图纸】 ---
+loaded, 120s 窗口（需重开图纸）...
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+ERR TypeError: cannot read property 'slice' of null
+attached 40116
+INFO base=970000
+--- READY, 请【重开图纸】 ---
+loaded, 120s 窗口（需重开图纸）...
+decrypt 明文="䎨ᑾɥ"  密文="ƔƔƔƒƓƩƔƘ"
+decrypt 明文="绸ᇡɥ"  密文="ƓƫƓƫƓƫƓƫƓƫƓƫ"
+decrypt 明文="蝨ᇡɥ"  密文="ƓƫƓƫƓƫƓƫƓƫƓƫ"
+decrypt 明文="㸈ᑾɥ"  密文="ƔƙƓƫƔƙ"
+decrypt 明文="䤘ᑾɥ"  密文="ƓƫƓƫƔƒ"
+decrypt 明文="綸ᇡɥ"  密文="ƔƒƔƘƔƙƔƓƔƕƔƙ"
+decrypt 明文="觨ᇡɥ"  密文="ƓƩƓƫƔƒƓƫƓƫƓƫ"
+decrypt 明文="㺘ᑾɥ"  密文="ƔƓƔƔƔƙ"
+decrypt 明文="蝨ᇡɥ"  密文="ƓƫƓƫƓƫƓƫƓƫƓƫ"
+decrypt 明文="誈ᇡɥ"  密文="ƓƫƓƫƓƫƓƫƓƫƓƫ"
+decrypt 明文="譸ᇡɥ"  密文="ƓƫƓƫƓƫƓƫƓƫƓƫ"
+decrypt 明文="箈ᇡɥ"  密文="ƓƫƓƫƓƫƓƫƓƫƓƫ"
+decrypt 明文="藘ᇡɥ"  密文="ƓƫƔƓƔƒƓƩƔƒƓƫ"
+decrypt 明文="䉘ᑾɥ"  密文="ƔƔƓƫƔƔ"
+decrypt 明文="䜸ᑾɥ"  密文="ƓƨƔƕƓƪƓƪ"
+decrypt 明文="艨ᇡɥ"  密文="ƓƫƓƫƓƫƓƫƓƫƓƫ"
+decrypt 明文="誈ᇡɥ"  密文="ƔƓƔƓƔƘƔƙƔƕƔƘ"
+decrypt 明文="䜸ᑾɥ"  密文="ƓƩƓƫƔƘ"
+decrypt 明文="㾸ᑾɥ"  密文="ƔƕƓƫƔƔ"
+decrypt 明文="艨ᇡɥ"  密文="ƓƫƓƫƓƫƓƫƓƫƓƫ"
+decrypt 明文="誈ᇡɥ"  密文="ƓƫƓƫƓƫƓƫƓƫƓƫ"
+decrypt 明文="䝨ᑾɥ"  密文="ƓƪƔƒƓƫ"
+decrypt 明文="䤘ᑾɥ"  密文="ƓƩƓƫƔƙ"
+decrypt 明文="腸ᇡɥ"  密文="ƔƙƓƩƓƫƓƫƓƫƓƫ"
+decrypt 明文="㰨ɜ"  密文="ƓƫƓƫƓƫƓƫƓƫƓƫ"
+decrypt 明文="䍸ᑾɥ"  密文="ƔƔƔƙƔƔƓƩ"
+decrypt 明文="䜸ᑾɥ"  密文="ƔƒƓƫƓƪ"
+decrypt 明文="䏘ᑾɥ"  密文="ƚƲƛƙƚƱƚƲ"
+decrypt 明文="艨ᇡɥ"  密文="ƚƲƚƲƚƲƚƲƚƲƚƲ"
+decrypt 明文="诈ᇡɥ"  密文="ƚƲƚƲƚƲƚƲƚƲƚƲ"
+decrypt 明文="㸈ᑾɥ"  密文="ƛƜƚƲƛƙ"
+decrypt 明文="䝨ᑾɥ"  密文="ƛƠƚƲƛƙ"
+decrypt 明文="羘ᇡɥ"  密文="ƚƲƚƲƚƲƚƲƚƲƚƲ"
+decrypt 明文="誈ᇡɥ"  密文="ƚƲƚƲƚƲƚƲƚƲƚƲ"
+decrypt 明文="䃘ᑾɥ"  密文="ƛƜƛƙƛƟ"
+decrypt 明文="䅨ᑾɥ"  密文="ƚƲƚƲƚƯ"
+decrypt 明文="䂨ᑾɥ"  密文="ǆǇǆǈǅǜǆǉ"
+decrypt 明文="腸ᇡɥ"  密文="ǅǛǅǛǅǛǅǛǅǛǅǛ"
+decrypt 明文="腸ᇡɥ"  密文="ǅǛǅǛǅǛǅǛǅǛǅǛ"
+decrypt 明文="䜸ᑾɥ"  密文="ǅǛǅǛǆǇ"
+decrypt 明文="䁸ᑾɥ"  密文="ǅǚǅǛǅǚ"
+decrypt 明文="誈ᇡɥ"  密文="ǅǛǅǛǅǛǅǛǅǛǅǛ"
+decrypt 明文="秸ᇡɥ"  密文="ǅǛǅǜǅǛǆǉǅǛǆǄ"
+decrypt 明文="䡘ᑾɥ"  密文="ǆǅǅǚǆǈ"
+decrypt 明文="誈ᇡɥ"  密文="ǆǉǆǄǅǝǆǇǆǅǅǛ"
+decrypt 明文="䁸ᑾɥ"  密文="ǆǈǅǛǆǇ"
+decrypt 明文="㽘ᑾɥ"  密文="ƿǕƿǕǀƿƿǔǀǀ"
+decrypt 明文="誈ᇡɥ"  密文="ƿǕƿǕƿǕƿǕƿǕƿǕ"
+decrypt 明文="簨ᇡɥ"  密文="ƿǕƿǕƿǕƿǕƿǕƿǕ"
+decrypt 明文="䁸ᑾɥ"  密文="ǀǂƿǕǀǂ"
+decrypt 明文="䝨ᑾɥ"  密文="ƿǗƿǕƿǗ"
+decrypt 明文="秸ᇡɥ"  密文="ƿǕƿǕƿǕƿǕƿǕƿǕ"
+decrypt 明文="誈ᇡɥ"  密文="ƿǕƿǕƿǕƿǕƿǕƿǕ"
+decrypt 明文="䁸ᑾɥ"  密文="ǀǁǀǀǀǁ"
+decrypt 明文="䇈ᑾɥ"  密文="ǀǁƿǖƿǕ"
+decrypt 明文="羘ᇡɥ"  密文="ǀƿƿǕƿǕƿǕƿǕƿǕ"
+decrypt 明文="㧨ɜ"  密文="ƿǕƿǕƿǕƿǕƿǕƿǕ"
+decrypt 明文="䁸ᑾɥ"  密文="ǀǂƿǖƿǖǀƾ"
+decrypt 明文="䤘ᑾɥ"  密文="ǀǂƿǕƿǔ"
+decrypt 明文="䤘ᑾɥ"  密文="ƛƠƚƲƛƟƚưƚƲ"
+=== done ===
+=== done ===

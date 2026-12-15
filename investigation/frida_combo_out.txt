@@ -1,0 +1,18 @@
+=== done ===
+attached 22504
+INFO base=e50000
+--- READY, ZOOM E / REGEN now ---
+loaded, 120s window, live-writing...
+[DIM2] this=0x127e64099e8 pos=(110890.4,17554.1) sp[0]=
+[MTEXT] this=0x25e73fdbb8 pos=(0.0,112607.4) h=3.500 rot=0.0000 pw=13.200 align=12
+[MTEXT] this=0x25e73fdbb8 pos=(0.0,112607.4) h=3.500 rot=0.0000 pw=0.000 align=10
+[MTEXT] this=0x25e73fdbb8 pos=(0.0,112607.4) h=3.500 rot=0.0000 pw=0.000 align=10
+[DIM2] this=0x127e640da68 pos=(138697.1,16554.1) sp[0]=
+[MTEXT] this=0x25e73fdbb8 pos=(0.0,110152.4) h=3.500 rot=0.0000 pw=4.800 align=10
+[MTEXT] this=0x25e73fdbb8 pos=(0.0,110662.4) h=3.500 rot=0.0000 pw=7.680 align=10
+[MTEXT] this=0x25e73fdbb8 pos=(0.0,111530.4) h=3.500 rot=0.0000 pw=0.000 align=10
+[DIM2] this=0x127e6409c98 pos=(114077.1,-3445.9) sp[12]=e58210 15a74f0 e57830 14c7432 14c7432 14c7432 e59990 e599a0 e599b0 e599c0 e599d0 e574c0
+[DIM2] this=0x127e640dd18 pos=(105457.1,17554.1) sp[0]=
+[MTEXT] this=0x1300ef585e8 pos=(0.0,-21344.0) h=3.100 rot=0.0000 pw=24.541 align=11
+[MTEXT] this=0x1300ef585e8 pos=(0.0,-26293.6) h=3.100 rot=0.0000 pw=18.461 align=11
+=== done ===

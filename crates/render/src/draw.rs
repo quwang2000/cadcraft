@@ -304,21 +304,19 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                 let (sx, sy) = ((dx - dy) * s, (dx + dy) * s);
                 stroke(b, &[Vec2::new(tx - sx * half, ty - sy * half), Vec2::new(tx + sx * half, ty + sy * half)]);
             }
-            // 标高符号（TCH_ELEVATION）：TGGeSector 扇形几何的等腰直角三角形。
-            // 基线长度 = 基础值(7.0) × 扇形角度(π/2) ≈ 11.0（GetBaseLen@0x1c35b0b0 汇编，
-            // 恒定），不再用「字高×2.5」硬编码。直角顶点 = 测量点（tail 坐标大数 ÷2^36），
-            // 不是文字位置。负标高（数值带 - 号）三角形朝下（直角在上、斜边右下），
-            // 正标高朝上（直角在下、斜边右上）。
+            // 标高符号（TCH_ELEVATION）：等腰直角三角形。
+            // 顶点用文字位置（elevation_vertex 从 tail 大数读不可靠，tail 切分错位，
+            // 同 TCH_SHEET）。基线长度用字高×2.5（能显示的行为）。负标高（数值带 - 号）
+            // 三角形朝下（直角在上、斜边右下），正标高朝上（直角在下、斜边右上）。
             if t.class_name == "TCH_ELEVATION" {
                 for tx in &t.texts {
-                    let h = 7.0 * std::f64::consts::FRAC_PI_2;
-                    // 测量点（直角顶点）；无坐标大数时回退到文字位置（保持旧行为）。
-                    let (vx, vy) = t.elevation_vertex.unwrap_or((tx.x, tx.y));
+                    let h = tx.height * 2.5;
+                    let (vx, vy) = (tx.x, tx.y);
                     let neg = tx.text.trim_start().starts_with('-');
                     let (pa, pb, pc) = if neg {
-                        (Vec2::new(vx, vy), Vec2::new(vx + h, vy), Vec2::new(vx, vy - h))
+                        (Vec2::new(vx - h, vy + h), Vec2::new(vx, vy + h), Vec2::new(vx - h, vy))
                     } else {
-                        (Vec2::new(vx, vy), Vec2::new(vx + h, vy), Vec2::new(vx, vy + h))
+                        (Vec2::new(vx - h, vy - h), Vec2::new(vx, vy - h), Vec2::new(vx - h, vy))
                     };
                     stroke(b, &[pa, pb, pc, pa]);
                 }

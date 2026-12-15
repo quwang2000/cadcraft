@@ -1,0 +1,5 @@
+attached 22504
+INFO base=e50000
+--- READY, 请【保存图纸 SAVE】触发 dwgOutFields ---
+loaded, 120s 窗口（需保存图纸）...
+=== done ===
