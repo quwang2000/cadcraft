@@ -136,10 +136,12 @@ pub struct Tianzheng {
     /// 尺寸标注箭头尖端（类型 6 零长度点）：`(x, y, dx, dy)`，尖端 + 归一化方向。
     #[serde(default, skip)]
     pub arrow_tips: Vec<(f64, f64, f64, f64)>,
-    /// 标高符号（TCH_ELEVATION）的测量点/直角顶点（WCS mm）。从 text 流 tail 坐标大数
-    /// （÷2^36）解码；非标高实体或 tail 无坐标大数时为 None。
+    /// 标高符号（TCH_ELEVATION）几何：`(顶点x, 顶点y, 基线长度, 引线长度, 标志)`。
+    /// 顶点是测量点/直角顶点（WCS mm）；基线/引线是「图纸单位」，io 层已 × pscale 成 mm；
+    /// 引线 -1000×pscale 表示无引线；标志 = tail[4]（bit 组合）。顶点 Y 未序列化（1.0 兜底）。
+    /// 非标高实体为 None。
     #[serde(default, skip)]
-    pub elevation_vertex: Option<(f64, f64)>,
+    pub elevation: Option<(f64, f64, f64, f64, u8)>,
 }
 
 impl Tianzheng {
@@ -854,7 +856,7 @@ mod grip_tests {
             circles: vec![],
             polys: vec![],
             arrow_tips: vec![],
-            elevation_vertex: None,
+            elevation: None,
         };
         // 直墙：两条平行竖线，间距 240mm（方向相反，起点不对应）。
         let t = wall(vec![

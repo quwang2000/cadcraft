@@ -304,21 +304,27 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                 let (sx, sy) = ((dx - dy) * s, (dx + dy) * s);
                 stroke(b, &[Vec2::new(tx - sx * half, ty - sy * half), Vec2::new(tx + sx * half, ty + sy * half)]);
             }
-            // 标高符号（TCH_ELEVATION）：等腰直角三角形。
-            // 顶点用文字位置（elevation_vertex 从 tail 大数读不可靠，tail 切分错位，
-            // 同 TCH_SHEET）。基线长度用字高×2.5（能显示的行为）。负标高（数值带 - 号）
-            // 三角形朝下（直角在上、斜边右下），正标高朝上（直角在下、斜边右上）。
+            // 标高符号（TCH_ELEVATION）：等腰直角三角形，直角在测量点（顶点），斜边在基线方向。
+            // 位置/边长用真实几何字段（elevation：顶点 + 基线长度，io 层已 ×pscale 成 mm），
+            // 不再用文字位置 + 字高×2.5。负标高（数值带 - 号）三角形朝下，正标高朝上；
+            // 引线长度 >0（有引线）时从顶点引一条线到文字位置。
             if t.class_name == "TCH_ELEVATION" {
-                for tx in &t.texts {
-                    let h = tx.height * 2.5;
-                    let (vx, vy) = (tx.x, tx.y);
-                    let neg = tx.text.trim_start().starts_with('-');
+                if let Some((vx, vy, base, leader, _flag)) = t.elevation {
+                    let s = base.max(0.0);
+                    // 负标高朝下、正标高朝上：直角在顶点，两直角边向左 + 向上/向下。
+                    let neg = t.texts.iter().any(|tx| tx.text.trim_start().starts_with('-'));
                     let (pa, pb, pc) = if neg {
-                        (Vec2::new(vx - h, vy + h), Vec2::new(vx, vy + h), Vec2::new(vx - h, vy))
+                        (Vec2::new(vx, vy), Vec2::new(vx - s, vy), Vec2::new(vx, vy - s))
                     } else {
-                        (Vec2::new(vx - h, vy - h), Vec2::new(vx, vy - h), Vec2::new(vx - h, vy))
+                        (Vec2::new(vx, vy), Vec2::new(vx - s, vy), Vec2::new(vx, vy + s))
                     };
                     stroke(b, &[pa, pb, pc, pa]);
+                    // 有引线（leader>0）时，从顶点引一条线到文字位置。
+                    if leader > 0.0 {
+                        if let Some(tx) = t.texts.first() {
+                            stroke(b, &[Vec2::new(vx, vy), Vec2::new(tx.x, tx.y)]);
+                        }
+                    }
                 }
             }
             // 天正文字（标注/轴号/标高等，类型 38 图元）。旋转角从 direction 余弦还原：

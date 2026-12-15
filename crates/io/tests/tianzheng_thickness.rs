@@ -50,7 +50,7 @@ fn add_wall(d: &mut cadcraft_doc::Drawing, segs: Vec<(f64, f64, f64, f64, f64, f
             circles: vec![],
             polys: vec![],
             arrow_tips: vec![],
-            elevation_vertex: None,
+            elevation: None,
         }),
     )
     .unwrap()

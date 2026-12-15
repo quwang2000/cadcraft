@@ -941,14 +941,14 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         }
         let texts = expanded;
         let graphic_data = (!e.graphic_data.is_empty()).then(|| e.graphic_data.clone());
-        // 标高符号（TCH_ELEVATION）的测量点/直角顶点：text 流 tail 里 >1e14 的坐标大数
-        // （÷2^36 → WCS mm），Point2d 序 (X, Y)。两个大数时取 (X, Y)，一个时 Y 未序列化取 0。
-        let elevation_vertex = if e.dxf_class == "TCH_ELEVATION" {
-            craft_dwg::tianzheng::parse_tianzheng_fields_v9(&e.raw_data, e.handle_bits)
-                .map(|f| {
-                    let mut it = f.tail_fields.iter().filter_map(|s| craft_dwg::tianzheng::decode_coord_mm(s));
-                    (it.next().unwrap_or(0.0), it.next().unwrap_or(0.0))
-                })
+        // 标高符号（TCH_ELEVATION）几何：顶点(测量点)、基线长度、引线长度、标志。
+        // 顶点 X 在 main 流（extract_position_v9），Y 未序列化（1.0 兜底）；基线/引线在
+        // tail[5]/tail[6]（图纸单位，×pscale 成 mm）；标志 = tail[4]。
+        let elevation = if e.dxf_class == "TCH_ELEVATION" {
+            craft_dwg::tianzheng::TianzhengReader::from_raw(&e.raw_data, e.handle_bits)
+                .as_mut()
+                .and_then(|r| r.read_tdb_symb_elevation())
+                .map(|f| (f.vertex.0, f.vertex.1, f.base_len * pscale, f.leader_len * pscale, f.flag))
         } else {
             None
         };
@@ -973,7 +973,7 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                     circles: circles.clone(),
                     polys: polys.clone(),
                     arrow_tips: arrow_tips.clone(),
-                    elevation_vertex,
+                    elevation,
                 });
             }
         });

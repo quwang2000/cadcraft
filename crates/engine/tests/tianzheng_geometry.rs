@@ -41,7 +41,7 @@ fn properties_set_moves_tianzheng_wall_through_hook() {
                 circles: vec![],
                 polys: vec![],
                 arrow_tips: vec![],
-                elevation_vertex: None,
+                elevation: None,
             }),
         )
         .unwrap()
