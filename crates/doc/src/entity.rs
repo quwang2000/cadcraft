@@ -90,8 +90,10 @@ pub struct TianzhengText {
     pub rotation: f64,
     /// 对齐码（0..14，打包 0xVHH：低字节 horz 0左/1中/2右，高字节 vert 1下/2中/3上）。
     pub alignment: u8,
-    /// 行距（图纸单位，TDbMText +0x1a0；0 表示无/单行）。
+    /// 行距（图纸单位，TDbMText +0x1a8；0 表示无/单行）。
     pub line_spacing: f64,
+    /// 页宽（图纸单位，TDbMText +0x1a0；0 表示无/单行不换行）。
+    pub page_width: f64,
     /// 样式名（STYLE 表 name，如 _TCH_DIM/HZ/HZTXT）；空 = 用默认 Standard。
     pub font: String,
 }

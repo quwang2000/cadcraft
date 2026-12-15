@@ -755,10 +755,38 @@ fn expand_superscript(out: &mut Vec<cadcraft_doc::TianzhengText>, t: &cadcraft_d
             rotation: t.rotation,
             alignment: t.alignment,
             line_spacing: t.line_spacing,
+            page_width: t.page_width,
             font: t.font.clone(),
         });
         x += w;
     }
+}
+
+/// 页宽软换行：把单个硬行按估算宽度切成多行。全角（中文/CJK/全角）≈ 字高×宽度因子，
+/// 半角（ASCII）≈ 0.5×。`page_width <= 0.0` 时不换行（保持原行为）。
+fn soft_wrap_by_page_width(line: &str, page_width: f64, height: f64, width_factor: f64) -> Vec<String> {
+    if page_width <= 0.0 || line.is_empty() {
+        return vec![line.to_string()];
+    }
+    let full = height * width_factor;
+    let half = full * 0.5;
+    let mut out: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    let mut cur_w = 0.0;
+    for ch in line.chars() {
+        let w = if ch.is_ascii() { half } else { full };
+        // 当前行已有内容且加这个字会超页宽 → 断行；单个字本身超宽也照样压进一行（不空行死循环）。
+        if cur_w + w > page_width && !cur.is_empty() {
+            out.push(std::mem::take(&mut cur));
+            cur_w = 0.0;
+        }
+        cur.push(ch);
+        cur_w += w;
+    }
+    if !cur.is_empty() || out.is_empty() {
+        out.push(cur);
+    }
+    out
 }
 
 /// 打开 DWG 后，把天正自定义实体（`TCH_*`）从 `Unknown` 解析成 `Tianzheng` 实体（含字段名和值）。
@@ -844,7 +872,7 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         let mut from_type38 = true;
         let mut texts: Vec<cadcraft_doc::TianzhengText> = craft_dwg::tianzheng::extract_text_entities(&e.graphic_data)
             .into_iter()
-            .map(|t| cadcraft_doc::TianzhengText { x: t.x, y: t.y, text: t.text, height: t.height, width_factor: t.width_factor, rotation: t.rotation, alignment: t.alignment, line_spacing: t.line_spacing, font: style_font.clone() })
+            .map(|t| cadcraft_doc::TianzhengText { x: t.x, y: t.y, text: t.text, height: t.height, width_factor: t.width_factor, rotation: t.rotation, alignment: t.alignment, line_spacing: t.line_spacing, page_width: 0.0, font: style_font.clone() })
             .collect();
         // 真正格式（graphic_data 无 type 38）：文字在 text 流（内容 named_fields + 坐标 fixed），补提取。
         if texts.is_empty() {
@@ -858,7 +886,7 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                     // _TCH XData[0]（组码 0x410 第一个 double）是「STYLE 字高比例」（GetStyleParam2
                     // 逆向：STYLE 字高 = 比例 × 实体字高，只用于标题/上下标 part，普通正文不乘）。
                     // extract_text_v9 暂不区分标题/正文，故这里不乘（避免把正文也缩放）。
-                    cadcraft_doc::TianzhengText { x: t.position.0, y: t.position.1, text: t.content, height: t.height, width_factor: 1.0, rotation: t.rotation, alignment: t.alignment, line_spacing: t.line_spacing, font: style_font.clone() }
+                    cadcraft_doc::TianzhengText { x: t.position.0, y: t.position.1, text: t.content, height: t.height, width_factor: 1.0, rotation: t.rotation, alignment: t.alignment, line_spacing: t.line_spacing, page_width: t.page_width, font: style_font.clone() }
                 })
                 .collect();
         }
@@ -873,32 +901,40 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
             if !from_type38 {
                 t.height *= pscale;
                 t.line_spacing *= pscale;
+                t.page_width *= pscale;
             }
         }
         // 特殊符号替换（^1~^9 → U+E000~U+E008）+ 多行拆分（\r\n → 逐行，y 递减 行距）
-        // + 上下标拆分（^U上标/^L下标 → 0.5 字高 + 基线偏移）。
+        // + 页宽软换行（\r\n 拆行后按页宽再拆，y 递减 行距）+ 上下标拆分（^U上标/^L下标
+        // → 0.5 字高 + 基线偏移）。
         let mut expanded: Vec<cadcraft_doc::TianzhengText> = Vec::new();
         for t in texts {
             let text = craft_dwg::tianzheng::replace_tianzheng_symbols(&t.text);
-            let lines: Vec<&str> = text.split('\n').map(|s| s.trim_end_matches('\r')).collect();
+            let hard_lines: Vec<&str> = text.split('\n').map(|s| s.trim_end_matches('\r')).collect();
+            // \r\n 硬拆行之后、上下标拆分之前：对每个硬行按页宽软换行（page_width<=0 不换）。
+            let mut lines: Vec<String> = Vec::new();
+            for line in hard_lines {
+                lines.extend(soft_wrap_by_page_width(line, t.page_width, t.height, t.width_factor));
+            }
             if lines.len() <= 1 {
                 expand_superscript(&mut expanded, &t, &text);
             } else {
                 let mut y = t.y;
                 let step = t.height + t.line_spacing;
-                for line in lines {
+                for line in &lines {
                     let lt = cadcraft_doc::TianzhengText {
                         x: t.x,
                         y,
-                        text: line.to_string(),
+                        text: line.clone(),
                         height: t.height,
                         width_factor: t.width_factor,
                         rotation: t.rotation,
                         alignment: t.alignment,
                         line_spacing: t.line_spacing,
+                        page_width: t.page_width,
                         font: t.font.clone(),
                     };
-                    expand_superscript(&mut expanded, &lt, line);
+                    expand_superscript(&mut expanded, &lt, line.as_str());
                     y -= step;
                 }
             }
