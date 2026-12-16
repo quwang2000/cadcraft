@@ -305,11 +305,11 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                 stroke(b, &[Vec2::new(tx - sx * half, ty - sy * half), Vec2::new(tx + sx * half, ty + sy * half)]);
             }
             // 标高符号（TCH_ELEVATION）：等腰直角三角形，直角在测量点（顶点），斜边在基线方向。
-            // 位置/边长用真实几何字段（elevation：顶点 + 基线长度，io 层已 ×pscale 成 mm），
-            // 不再用文字位置 + 字高×2.5。负标高（数值带 - 号）三角形朝下，正标高朝上；
-            // 引线长度 >0（有引线）时从顶点引一条线到文字位置。
+            // 位置/边长用真实几何字段（elevation：顶点 + 三角形底边 + 基线延伸 + 引线，io 层已
+            // ×pscale 成 mm）。负标高（数值带 - 号）三角形朝下，正标高朝上。基线延伸（flag&4）
+            // 是顶点到文字的水平线；引线（flag&8）是顶点到文字位置的连线。
             if t.class_name == "TCH_ELEVATION" {
-                if let Some((vx, vy, base, leader, _flag)) = t.elevation {
+                if let Some((vx, vy, base, baseline, leader, _flag)) = t.elevation {
                     let s = base.max(0.0);
                     // 负标高朝下、正标高朝上：直角在顶点，两直角边向左 + 向上/向下。
                     let neg = t.texts.iter().any(|tx| tx.text.trim_start().starts_with('-'));
@@ -319,7 +319,17 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                         (Vec2::new(vx, vy), Vec2::new(vx - s, vy), Vec2::new(vx, vy + s))
                     };
                     stroke(b, &[pa, pb, pc, pa]);
-                    // 有引线（leader>0）时，从顶点引一条线到文字位置。
+                    // 基线延伸（baseline>0）：从顶点水平引线到文字一侧（方向按文字 x 决定）。
+                    if baseline > 0.0 {
+                        let dir = t
+                            .texts
+                            .first()
+                            .map(|tx| (tx.x - vx).signum())
+                            .unwrap_or(1.0);
+                        let dir = if dir.abs() < 1e-9 { 1.0 } else { dir };
+                        stroke(b, &[Vec2::new(vx, vy), Vec2::new(vx + dir * baseline, vy)]);
+                    }
+                    // 引线（leader>0）：从顶点引一条线到文字位置。
                     if leader > 0.0 {
                         if let Some(tx) = t.texts.first() {
                             stroke(b, &[Vec2::new(vx, vy), Vec2::new(tx.x, tx.y)]);

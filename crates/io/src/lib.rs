@@ -941,14 +941,23 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         }
         let texts = expanded;
         let graphic_data = (!e.graphic_data.is_empty()).then(|| e.graphic_data.clone());
-        // 标高符号（TCH_ELEVATION）几何：顶点(测量点)、基线长度、引线长度、标志。
-        // 顶点 X 在 main 流（extract_position_v9），Y 未序列化（1.0 兜底）；基线/引线在
-        // tail[5]/tail[6]（图纸单位，×pscale 成 mm）；标志 = tail[4]。
+        // 标高符号（TCH_ELEVATION）几何：顶点(测量点)、三角形底边、基线延伸、引线长度、标志。
+        // 顶点 X 在 main 流（extract_position_v9），Y 未序列化（1.0 兜底）；三角形底边=tail[5]、
+        // 基线延伸=tail[6](flag&4)、引线=+0x1a0(flag&8)（图纸单位，×pscale 成 mm）；标志=tail[4]。
         let elevation = if e.dxf_class == "TCH_ELEVATION" {
             craft_dwg::tianzheng::TianzhengReader::from_raw(&e.raw_data, e.handle_bits)
                 .as_mut()
                 .and_then(|r| r.read_tdb_symb_elevation())
-                .map(|f| (f.vertex.0, f.vertex.1, f.base_len * pscale, f.leader_len * pscale, f.flag))
+                .map(|f| {
+                    (
+                        f.vertex.0,
+                        f.vertex.1,
+                        f.base_len * pscale,
+                        f.baseline_len * pscale,
+                        f.leader_len * pscale,
+                        f.flag,
+                    )
+                })
         } else {
             None
         };
@@ -963,19 +972,22 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         } else {
             None
         };
-        // 做法引注（TCH_COMPOSING）引线几何：插入基点（箭头/圆点，extract_position_v9，WCS mm）
-        // → 圆点标注点（基点 + tail[5]/tail[8] 相对偏移 × pscale）。精确折线（+0x180/+0x198
-        // 两个 Point2d）在加密 tail 切分错位静态读不到，故用「基点 → 基点+偏移」直线近似。
+        // 做法引注（TCH_COMPOSING）引线几何：插入基点（文字位置，extract_position_v9，WCS mm）
+        // → 转折点 → 圆点标注点，是右角折线（非对角线）。两腿 = tail[8]=水平(Dist2Line)、
+        // tail[5]=垂直(DistSymbol)，×pscale 成 mm。精确折线端点（+0x178 方向向量、+0x190 转折点
+        // Point3d）在加密 tail/main 流切分错位静态读不到，方向默认「圆点在文字右下方」：
+        // 文字 → 垂直向下(DistSymbol) → 水平向右(Dist2Line) → 圆点。
         let composing_leaders = if e.dxf_class == "TCH_COMPOSING" {
             let base = craft_dwg::tianzheng::extract_position_v9(&e.raw_data)
                 .map(|(x, y, _)| (x, y));
-            let offset = craft_dwg::tianzheng::TianzhengReader::from_raw(&e.raw_data, e.handle_bits)
+            let legs = craft_dwg::tianzheng::TianzhengReader::from_raw(&e.raw_data, e.handle_bits)
                 .as_mut()
                 .and_then(|r| r.read_tdb_symb_composing())
-                .and_then(|f| f.leader_end);
-            match (base, offset) {
-                (Some((bx, by)), Some((ox, oy))) => {
-                    vec![vec![(bx, by), (bx + ox * pscale, by + oy * pscale)]]
+                .and_then(|f| f.leader_legs);
+            match (base, legs) {
+                (Some((bx, by)), Some((h, v))) => {
+                    let (h, v) = (h * pscale, v * pscale);
+                    vec![vec![(bx, by), (bx, by - v), (bx + h, by - v)]]
                 }
                 _ => Vec::new(),
             }

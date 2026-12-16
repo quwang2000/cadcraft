@@ -136,12 +136,12 @@ pub struct Tianzheng {
     /// 尺寸标注箭头尖端（类型 6 零长度点）：`(x, y, dx, dy)`，尖端 + 归一化方向。
     #[serde(default, skip)]
     pub arrow_tips: Vec<(f64, f64, f64, f64)>,
-    /// 标高符号（TCH_ELEVATION）几何：`(顶点x, 顶点y, 基线长度, 引线长度, 标志)`。
-    /// 顶点是测量点/直角顶点（WCS mm）；基线/引线是「图纸单位」，io 层已 × pscale 成 mm；
-    /// 引线 -1000×pscale 表示无引线；标志 = tail[4]（bit 组合）。顶点 Y 未序列化（1.0 兜底）。
-    /// 非标高实体为 None。
+    /// 标高符号（TCH_ELEVATION）几何：`(顶点x, 顶点y, 三角形底边, 基线延伸, 引线长度, 标志)`。
+    /// 顶点是测量点/直角顶点（WCS mm）；三角形底边/基线/引线是「图纸单位」，io 层已 × pscale 成 mm；
+    /// 基线延伸 -1000 处无意义、0 表示无基线；引线 -1000×pscale 表示无引线；标志 = tail[4]
+    /// （bit2=HasBaseLine、bit3=HasLeader）。顶点 Y 未序列化（1.0 兜底）。非标高实体为 None。
     #[serde(default, skip)]
-    pub elevation: Option<(f64, f64, f64, f64, u8)>,
+    pub elevation: Option<(f64, f64, f64, f64, f64, u8)>,
     /// 索引图名/索引指针（TCH_DRAWINGINDEX/TCH_INDEXPOINTER）圆圈几何：`(圆心x, 圆心y, 直径mm)`。
     /// 圆心 = 插入基点（WCS mm）；直径 = tail[7] 图纸单位 × pscale，io 层已乘成 mm。
     /// 直径=tail[7] 是假设，待真实图纸验证（天正标准≈10mm）。非索引图名为 None。
