@@ -818,6 +818,11 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                         f = v9.named_fields;
                     }
                 }
+                // 过滤掉纯标志字段名（value 为空）：标高/符号类的 named_fields 是
+                // `[("标高注释在右侧",""), ("0&589.70","")]`——「标高注释在右侧」是布尔标志名、
+                // 「0&589.70」是标高文字（内容在 name、value 空，已由 read_tdb_text_full 单独
+                // 提取进 texts）。这些不是语义 (name,value) 字段，不应进属性面板。
+                f.retain(|(_, v)| !v.is_empty());
                 f
             })
             .unwrap_or_default();
