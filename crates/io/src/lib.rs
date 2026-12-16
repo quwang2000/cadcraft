@@ -405,7 +405,7 @@ fn sync_tianzheng_circles(d: &mut Drawing) {
     }
 }
 
-/// 保存前把改过的天正文字插入点写回 graphic_data/tags（`encode_texts`，只改 x/y）。
+/// 保存前把改过的天正文字插入点与内容写回 graphic_data/tags（`encode_texts`，改 x/y + 内容）。
 fn sync_tianzheng_texts(d: &mut Drawing) {
     use cadcraft_doc::EntityKind;
     let handles: Vec<cadcraft_doc::Handle> = d
@@ -419,19 +419,22 @@ fn sync_tianzheng_texts(d: &mut Drawing) {
             if let EntityKind::Tianzheng(t) = &mut entity.kind
                 && let Some(gd) = &t.graphic_data
             {
-                // encode_texts 只改 x/y，其余字段填默认值即可（不参与写入）。
+                // 把编辑后的文字内容/插入点写回。texts 是展开后的（符号已替换、多行已拆、上下标
+                // 已拆），与 type38 图元一一对应时（单行普通文字）才能回写；数量不一致时
+                // encode_texts 返回 None（拒绝错位），内容不落盘。style_id 在 doc 层是样式名
+                // （font），无 handle，填 0（encode_texts 不读）。
                 let dwg_texts: Vec<craft_dwg::tianzheng::TianzhengText> = t
                     .texts
                     .iter()
                     .map(|t| craft_dwg::tianzheng::TianzhengText {
                         x: t.x,
                         y: t.y,
-                        text: String::new(),
-                        height: 0.0,
-                        width_factor: 1.0,
-                        rotation: 0.0,
-                        alignment: 0,
-                        line_spacing: 0.0,
+                        text: t.text.clone(),
+                        height: t.height,
+                        width_factor: t.width_factor,
+                        rotation: t.rotation,
+                        alignment: t.alignment,
+                        line_spacing: t.line_spacing,
                         style_id: 0,
                     })
                     .collect();
