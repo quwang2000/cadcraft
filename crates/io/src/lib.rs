@@ -974,9 +974,10 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         };
         // 做法引注（TCH_COMPOSING）引线几何：插入基点（文字位置，extract_position_v9，WCS mm）
         // → 转折点 → 圆点标注点，是右角折线（非对角线）。两腿 = tail[8]=水平(Dist2Line)、
-        // tail[5]=垂直(DistSymbol)，×pscale 成 mm。精确折线端点（+0x178 方向向量、+0x190 转折点
-        // Point3d）在加密 tail/main 流切分错位静态读不到，方向默认「圆点在文字右下方」：
-        // 文字 → 垂直向下(DistSymbol) → 水平向右(Dist2Line) → 圆点。
+        // tail[5]=垂直(DistSymbol)，×pscale 成 mm。折线朝向由 +0x178 方向向量（Point3d，
+        // GetRotationMatrix 变换）决定，dump_composing_tail 实测 tail 只有 13 个标量 double、
+        // 无 Point3d 方向三元组，main 流切分错位亦读不到，故方向默认「圆点在文字右下方」是近似：
+        // 文字 → 垂直向下(DistSymbol) → 水平向右(Dist2Line) → 圆点，需 Frida 读 +0x178 才能精确。
         let composing_leaders = if e.dxf_class == "TCH_COMPOSING" {
             let base = craft_dwg::tianzheng::extract_position_v9(&e.raw_data)
                 .map(|(x, y, _)| (x, y));

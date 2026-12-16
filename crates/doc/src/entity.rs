@@ -148,8 +148,12 @@ pub struct Tianzheng {
     #[serde(default, skip)]
     pub drawing_index: Option<(f64, f64, f64)>,
     /// 做法引注（TCH_COMPOSING）引线几何：每条折线是点列表（绝对坐标 mm），从插入基点
-    /// （箭头/圆点）连到「圆点标注点」。精确折线（+0x180/+0x198 两个 Point2d）在加密 tail
-    /// 切分错位读不到，故用「基点 → 基点 + (tail[5],tail[8])×pscale」的直线近似。非做法引注为空。
+    /// （箭头/圆点）连到「圆点标注点」的右角折线（文字 → 转折点 → 圆点，非对角线）。两腿 =
+    /// tail[8]=水平(Dist2Line)、tail[5]=垂直(DistSymbol)，io 层已 ×pscale 成 mm。折线朝向由
+    /// +0x178 方向向量（Point3d，GetRotationMatrix 变换）决定，dump_composing_tail 实测 tail
+    /// 只有 13 个标量 double、无 Point3d 方向三元组，main 流切分错位亦读不到，故方向默认
+    /// 「圆点在文字右下方」（垂直向下再水平向右）是近似，需 Frida 读 +0x178 才能精确。
+    /// 非做法引注为空。
     #[serde(default, skip)]
     pub composing_leaders: Vec<Vec<(f64, f64)>>,
 }

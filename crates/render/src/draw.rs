@@ -338,8 +338,8 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                 }
             }
             // 索引图名/索引指针（TCH_DRAWINGINDEX/TCH_INDEXPOINTER）圆圈几何：一个圆圈 + 圆内
-            // 一条水平分隔线（圆内上部图号文字、下部比例/图名，文字已走 texts 渲染）。圆心 =
-            // 插入基点，直径 = tail[7]×pscale（mm）。直径=tail[7] 是假设，待真实图纸验证
+            // 一条水平分隔线（圆内上部图号文字、下部比例/图名，文字已走 texts 渲染）+ 一条引线。
+            // 圆心 = 插入基点，直径 = tail[7]×pscale（mm）。直径=tail[7] 是假设，待真实图纸验证
             // （天正标准≈10mm）。
             if t.class_name == "TCH_DRAWINGINDEX" || t.class_name == "TCH_INDEXPOINTER" {
                 if let Some((cx, cy, diameter)) = t.drawing_index {
@@ -350,11 +350,20 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                     stroke(b, &pts);
                     // 圆内水平分隔线：y = 圆心 y，x 从圆心-半径 到 圆心+半径。
                     stroke(b, &[Vec2::new(cx - r, cy), Vec2::new(cx + r, cy)]);
+                    // 索引图名引线：从圆圈边缘连到「被索引图区域」的一条直线（圆圈边缘 → 圆心 +
+                    // 方向 × 直径×1.5）。精确长度 = T20d33（运行时 XDataMap，GetLeaderLen =
+                    // GetEndAngle×T20d33 + 图名字高×扇形角 + 图名文字宽度，静态读不到），被索引图
+                    // 方向也不序列化，故方向默认朝右(+X)、长度用直径×1.5 近似；需 Frida 读
+                    // GetLeaderLen 才能精确。
+                    stroke(b, &[Vec2::new(cx + r, cy), Vec2::new(cx + r + diameter * 1.5, cy)]);
                 }
             }
-            // 做法引注（TCH_COMPOSING）引线：从插入基点（箭头/圆点）连到「圆点标注点」的直线。
-            // 精确折线（+0x180/+0x198 两个 Point2d）在加密 tail 切分错位读不到，io 层已用
-            // 「基点 → 基点 + (tail[5],tail[8])×pscale」直线近似（composing_leaders，绝对坐标 mm）。
+            // 做法引注（TCH_COMPOSING）引线：从插入基点（箭头/圆点）连到「圆点标注点」的右角折线
+            // （非对角线），两腿分别水平(tail[8]=Dist2Line)、垂直(tail[5]=DistSymbol)，io 层已 ×
+            // pscale 成 mm 并展开成折线点列（composing_leaders，绝对坐标 mm）。折线朝向由 +0x178
+            // 方向向量（Point3d，GetRotationMatrix 变换）决定，dump_composing_tail 实测 tail 只有
+            // 13 个标量 double（字高/旋转/对齐/标志/两腿长度等），无 Point3d 方向三元组，main 流
+            // 切分错位亦读不到，故方向默认「圆点在文字右下方」是近似，需 Frida 读 +0x178 才能精确。
             for leader in &t.composing_leaders {
                 let pts: Vec<Vec2> = leader.iter().map(|(x, y)| Vec2::new(*x, *y)).collect();
                 stroke(b, &pts);
