@@ -342,6 +342,13 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                     stroke(b, &[Vec2::new(cx - r, cy), Vec2::new(cx + r, cy)]);
                 }
             }
+            // 做法引注（TCH_COMPOSING）引线：从插入基点（箭头/圆点）连到「圆点标注点」的直线。
+            // 精确折线（+0x180/+0x198 两个 Point2d）在加密 tail 切分错位读不到，io 层已用
+            // 「基点 → 基点 + (tail[5],tail[8])×pscale」直线近似（composing_leaders，绝对坐标 mm）。
+            for leader in &t.composing_leaders {
+                let pts: Vec<Vec2> = leader.iter().map(|(x, y)| Vec2::new(*x, *y)).collect();
+                stroke(b, &pts);
+            }
             // 天正文字（标注/轴号/标高等，类型 38 图元）。旋转角从 direction 余弦还原：
             // 横向文字（rotation≈0，轴号）居中于 position+height/2；竖向文字（rotation≈±90°，
             // 尺寸标注）左对齐、position 即基线（偏离尺寸线的距离由 position 决定）。

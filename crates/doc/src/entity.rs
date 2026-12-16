@@ -147,6 +147,11 @@ pub struct Tianzheng {
     /// 直径=tail[7] 是假设，待真实图纸验证（天正标准≈10mm）。非索引图名为 None。
     #[serde(default, skip)]
     pub drawing_index: Option<(f64, f64, f64)>,
+    /// 做法引注（TCH_COMPOSING）引线几何：每条折线是点列表（绝对坐标 mm），从插入基点
+    /// （箭头/圆点）连到「圆点标注点」。精确折线（+0x180/+0x198 两个 Point2d）在加密 tail
+    /// 切分错位读不到，故用「基点 → 基点 + (tail[5],tail[8])×pscale」的直线近似。非做法引注为空。
+    #[serde(default, skip)]
+    pub composing_leaders: Vec<Vec<(f64, f64)>>,
 }
 
 impl Tianzheng {
@@ -863,6 +868,7 @@ mod grip_tests {
             arrow_tips: vec![],
             elevation: None,
             drawing_index: None,
+            composing_leaders: vec![],
         };
         // 直墙：两条平行竖线，间距 240mm（方向相反，起点不对应）。
         let t = wall(vec![

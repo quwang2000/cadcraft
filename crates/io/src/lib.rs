@@ -963,6 +963,25 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         } else {
             None
         };
+        // 做法引注（TCH_COMPOSING）引线几何：插入基点（箭头/圆点，extract_position_v9，WCS mm）
+        // → 圆点标注点（基点 + tail[5]/tail[8] 相对偏移 × pscale）。精确折线（+0x180/+0x198
+        // 两个 Point2d）在加密 tail 切分错位静态读不到，故用「基点 → 基点+偏移」直线近似。
+        let composing_leaders = if e.dxf_class == "TCH_COMPOSING" {
+            let base = craft_dwg::tianzheng::extract_position_v9(&e.raw_data)
+                .map(|(x, y, _)| (x, y));
+            let offset = craft_dwg::tianzheng::TianzhengReader::from_raw(&e.raw_data, e.handle_bits)
+                .as_mut()
+                .and_then(|r| r.read_tdb_symb_composing())
+                .and_then(|f| f.leader_end);
+            match (base, offset) {
+                (Some((bx, by)), Some((ox, oy))) => {
+                    vec![vec![(bx, by), (bx + ox * pscale, by + oy * pscale)]]
+                }
+                _ => Vec::new(),
+            }
+        } else {
+            Vec::new()
+        };
         let handle = cadcraft_doc::Handle(e.handle);
         let class_name = e.dxf_class.clone();
         let raw_data = e.raw_data.clone();
@@ -986,6 +1005,7 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                     arrow_tips: arrow_tips.clone(),
                     elevation,
                     drawing_index,
+                    composing_leaders: composing_leaders.clone(),
                 });
             }
         });
