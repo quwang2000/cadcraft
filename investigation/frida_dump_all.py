@@ -77,10 +77,10 @@ if (!m) {
         GetRowHeight: 0x2aec20,
         GetRowNum: 0x2aece0,
         // drawing-index (TCH_DRAWINGINDEX)
-        di_ExplodeOrDraw2d: 0x3471b0,
-        di_GetLeaderLen: 0x35ec10,
+        di_ExplodeOrDraw2d: 0x34ab40,
+        di_GetLeaderLen: 0x362400,
         // composing (TCH_COMPOSING)
-        comp_ExplodeOrDraw2d: 0x344650
+        comp_ExplodeOrDraw2d: 0x348030
     };
 
     var GetColumnNum   = new NativeFunction(base.add(R.GetColumnNum),   'int',     ['pointer']);
