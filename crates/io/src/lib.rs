@@ -851,8 +851,8 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         // 天正圆（类型 2）与填充多边形（类型 9）。
         let circles = craft_dwg::tianzheng::extract_circles(&e.graphic_data);
         let polys = craft_dwg::tianzheng::extract_polys(&e.graphic_data);
-        // 尺寸标注箭头尖端（类型 6 零长度点）。
-        let arrow_tips = craft_dwg::tianzheng::extract_arrow_tips(&e.graphic_data);
+        // 尺寸标注箭头尖端（类型 6 零长度点，报存格式）。
+        let mut arrow_tips = craft_dwg::tianzheng::extract_arrow_tips(&e.graphic_data);
         // 天正文字（标注/轴号/标高等，类型 38 图元）。type 38 的 height 已是 mm，不再乘比例。
         let mut from_type38 = true;
         let mut texts: Vec<cadcraft_doc::TianzhengText> = craft_dwg::tianzheng::extract_text_entities(&e.graphic_data)
@@ -1027,21 +1027,63 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         } else {
             Vec::new()
         };
-        // 尺寸标注（TCH_DIMENSION2）尺寸线 + 尺寸界线几何：逆 GetDimCurve@TDbDimension2。
+        // 尺寸标注（TCH_DIMENSION2）尺寸线 + 尺寸界线 + 箭头斜线 + 尺寸数值：逆
+        // GetDimCurve@TDbDimension2 + GetDefaultText@TDbDimension2 + GetTips@TDbDimension2。
         // 真正格式 V9 的 graphic_data 为空（尺寸几何不在 proxy graphics），从 raw_data 的
         // main 流位置点 + text 流 tail 加密字段推导：尺寸线 = 位置点沿垂直方向偏移
         // (dist2dimline×scale) 后沿方向角延伸 Σ段值（两箭头端点连线）；尺寸界线 = 各测量点
         // （位置点 + Σ段×方向）垂直延伸到尺寸线。段值已含图元比例（mm），dimension_segments
         // 输出即 WCS mm，直接渲染。
+        let mut dim2_arrow_tips: Vec<(f64, f64, f64, f64)> = Vec::new();
+        let mut dim2_texts: Vec<cadcraft_doc::TianzhengText> = Vec::new();
         let dimension2 = if e.dxf_class == "TCH_DIMENSION2" {
             craft_dwg::tianzheng::TianzhengReader::from_raw(&e.raw_data, e.handle_bits)
                 .as_mut()
                 .and_then(|r| r.read_tdb_dimension2())
-                .map(|f| f.dimension_segments())
+                .map(|f| {
+                    // 箭头斜线 = 尺寸线两端点 + 沿尺寸线向外的方向（真正格式 graphic_data 空，
+                    // 箭头不在 extract_arrow_tips，故这里从尺寸线几何推导，画法同报存格式 45° 斜线）。
+                    dim2_arrow_tips = f.dimension_arrow_tips();
+                    // 尺寸数值 = 各段值（mm），位于尺寸线上各段中点，再沿法向偏移到尺寸线上方。
+                    // 字高 = 标注字高 3.5 图纸单位 × 图元比例；旋转 = 尺寸线方向角（归一化到
+                    // [-π/2, π/2] 保证文字不颠倒）；对齐 = 11（居中/基线，数值居中于段中点）。
+                    let height = 3.5 * f.scale;
+                    let (nx, ny) = (-f.angle.sin(), f.angle.cos());
+                    let (ox, oy) = (nx * height / 2.0, ny * height / 2.0);
+                    let mut rot = f.angle;
+                    while rot > std::f64::consts::FRAC_PI_2 {
+                        rot -= std::f64::consts::PI;
+                    }
+                    while rot < -std::f64::consts::FRAC_PI_2 {
+                        rot += std::f64::consts::PI;
+                    }
+                    dim2_texts = f
+                        .dimension_texts()
+                        .into_iter()
+                        .map(|(x, y, v)| cadcraft_doc::TianzhengText {
+                            x: x + ox,
+                            y: y + oy,
+                            text: v,
+                            height,
+                            width_factor: 1.0,
+                            rotation: rot,
+                            alignment: 11,
+                            line_spacing: 0.0,
+                            page_width: 0.0,
+                            font: style_font.clone(),
+                        })
+                        .collect();
+                    f.dimension_segments()
+                })
                 .unwrap_or_default()
         } else {
             Vec::new()
         };
+        // 尺寸箭头斜线（真正格式）追加到 arrow_tips；报存格式的已在 extract_arrow_tips 里。
+        arrow_tips.extend(dim2_arrow_tips);
+        // 尺寸数值追加到 texts（真正格式 TCH_DIMENSION2 无 type38 文字、read_tdb_text_full
+        // 也不产文字，数值由 GetDefaultText 从段值生成，故这里单独补上）。
+        texts.extend(dim2_texts);
         let handle = cadcraft_doc::Handle(e.handle);
         let class_name = e.dxf_class.clone();
         let raw_data = e.raw_data.clone();
