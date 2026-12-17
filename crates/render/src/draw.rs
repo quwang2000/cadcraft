@@ -281,6 +281,12 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
             for (x1, y1, _, x2, y2, _) in &t.segments {
                 stroke(b, &[Vec2::new(*x1, *y1), Vec2::new(*x2, *y2)]);
             }
+            // 尺寸标注（TCH_DIMENSION2）尺寸线 + 尺寸界线：io 层已从 raw_data（main 流位置点 +
+            // text 流 tail 加密字段）推导成线段（WCS mm）。第 1 条 = 尺寸线（两箭头端点连线），
+            // 其余 = 尺寸界线（各测量点垂直延伸到尺寸线）。
+            for (x1, y1, x2, y2) in &t.dimension2 {
+                stroke(b, &[Vec2::new(*x1, *y1), Vec2::new(*x2, *y2)]);
+            }
             // 天正圆（类型 2 图元：圆心 + 半径，柱子/圆洞）。
             for (x, y, _, r) in &t.circles {
                 let c = cadcraft_geom::Circle::new(Vec2::new(*x, *y), *r);
@@ -372,6 +378,40 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
             // 尺寸标注）左对齐、position 即基线（偏离尺寸线的距离由 position 决定）。
             if b.opts.text {
                 for tx in &t.texts {
+                    // 多行文本（内容含 \r\n，或 TDbMText/TCH_MTEXT 带页宽）走 MText 渲染，保持为
+                    // 一个多行文本而不是拆成逐行单行文字；页宽换行由 MText 的 width 自然处理，
+                    // \r\n 由 mtext_literal 转成 \P 段落换行。
+                    if tx.text.contains('\n') || tx.page_width > 0.0 {
+                        // 水平对齐：11=居中、12=右，其余左。attach 1..=9 = TL TC TR ML MC MR BL BC BR，
+                        // 多行文本的 (x,y) 是首行基线起点（左/中/右对齐），映射到顶部 attach
+                        // （1 左/2 中/3 右）。MText 首行基线在 insert.y - 字高，故 insert.y = y + height
+                        // 让首行基线回到 y。
+                        let attach = match tx.alignment {
+                            11 => 2, // TC
+                            12 => 3, // TR
+                            _ => 1, // TL（10 / 14 / 默认）
+                        };
+                        let m = cadcraft_doc::MText {
+                            insert: cadcraft_geom::Vec3::new(tx.x, tx.y + tx.height, 0.0),
+                            height: tx.height,
+                            // 页宽已是 io 层 × pscale 后的 mm；0 表示无页宽不换行。
+                            width: tx.page_width,
+                            attach,
+                            rotation: tx.rotation,
+                            style: if tx.font.is_empty() { "Standard".into() } else { tx.font.clone() },
+                            // mtext_literal：反斜杠/花括号转义、\r\n → \P 段落换行。
+                            contents: cadcraft_doc::mtext_literal(&tx.text),
+                            // 行距：旧 io 逐行拆分的基线间距 = 字高 + 行距（静距离）；MText 行距是
+                            // 「标准行距(字高×5/3)的倍数」，exact 时每行固定按字高算，故换算倍数
+                            // 复现同一基线间距。
+                            line_spacing: if tx.height > 0.0 { (tx.height + tx.line_spacing) * 3.0 / (5.0 * tx.height) } else { 1.0 },
+                            line_spacing_exact: true,
+                            columns: None,
+                            background: None,
+                        };
+                        mtext(b, ctx, &e.common.layer, &m, rgb, lw);
+                        continue;
+                    }
                     // 对齐码枚举（TextAlignment，[TDbText+0x188]）。GetTextAlignment@TGGiExplodeDrawBase
                     // 逆映射 + Align2Base/Base2Align@TGGiExplodeDrawBase 的 switch 逆向：
                     //   10 = 左/基线、11 = 居中/基线、12 = 右/基线、14 = 左（默认，同 10）。

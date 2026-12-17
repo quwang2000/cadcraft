@@ -44,6 +44,7 @@ fn properties_set_edits_tianzheng_field_through_hook() {
                 elevation: None,
                 drawing_index: None,
                 composing_leaders: vec![],
+                dimension2: vec![],
             }),
         )
         .unwrap()

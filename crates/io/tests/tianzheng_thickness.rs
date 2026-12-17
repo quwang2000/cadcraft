@@ -53,6 +53,7 @@ fn add_wall(d: &mut cadcraft_doc::Drawing, segs: Vec<(f64, f64, f64, f64, f64, f
             elevation: None,
             drawing_index: None,
             composing_leaders: vec![],
+            dimension2: vec![],
         }),
     )
     .unwrap()

@@ -44,6 +44,7 @@ fn properties_set_moves_tianzheng_wall_through_hook() {
                 elevation: None,
                 drawing_index: None,
                 composing_leaders: vec![],
+                dimension2: vec![],
             }),
         )
         .unwrap()

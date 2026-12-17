@@ -539,6 +539,7 @@ pub fn move_tianzheng_entity(d: &mut Drawing, handle: cadcraft_doc::Handle, dx: 
     let texts: Vec<_> = t.texts.iter().map(|t| cadcraft_doc::TianzhengText { x: t.x + dx, y: t.y + dy, ..t.clone() }).collect();
     let polys: Vec<_> = t.polys.iter().map(|p| p.iter().map(|&(x, y, z)| (x + dx, y + dy, z + dz)).collect()).collect();
     let arrow_tips: Vec<_> = t.arrow_tips.iter().map(|&(x, y, dx, dy)| (x + dx, y + dy, dx, dy)).collect();
+    let dimension2: Vec<_> = t.dimension2.iter().map(|&(x1, y1, x2, y2)| (x1 + dx, y1 + dy, x2 + dx, y2 + dy)).collect();
     d.model.modify(handle, |entity| {
         if let EntityKind::Tianzheng(t) = &mut entity.kind {
             t.segments = segs;
@@ -546,6 +547,7 @@ pub fn move_tianzheng_entity(d: &mut Drawing, handle: cadcraft_doc::Handle, dx: 
             t.texts = texts;
             t.polys = polys;
             t.arrow_tips = arrow_tips;
+            t.dimension2 = dimension2;
         }
     });
     true
@@ -765,33 +767,6 @@ fn expand_superscript(out: &mut Vec<cadcraft_doc::TianzhengText>, t: &cadcraft_d
     }
 }
 
-/// 页宽软换行：把单个硬行按估算宽度切成多行。全角（中文/CJK/全角）≈ 字高×宽度因子，
-/// 半角（ASCII）≈ 0.5×。`page_width <= 0.0` 时不换行（保持原行为）。
-fn soft_wrap_by_page_width(line: &str, page_width: f64, height: f64, width_factor: f64) -> Vec<String> {
-    if page_width <= 0.0 || line.is_empty() {
-        return vec![line.to_string()];
-    }
-    let full = height * width_factor;
-    let half = full * 0.5;
-    let mut out: Vec<String> = Vec::new();
-    let mut cur = String::new();
-    let mut cur_w = 0.0;
-    for ch in line.chars() {
-        let w = if ch.is_ascii() { half } else { full };
-        // 当前行已有内容且加这个字会超页宽 → 断行；单个字本身超宽也照样压进一行（不空行死循环）。
-        if cur_w + w > page_width && !cur.is_empty() {
-            out.push(std::mem::take(&mut cur));
-            cur_w = 0.0;
-        }
-        cur.push(ch);
-        cur_w += w;
-    }
-    if !cur.is_empty() || out.is_empty() {
-        out.push(cur);
-    }
-    out
-}
-
 /// 打开 DWG 后，把天正自定义实体（`TCH_*`）从 `Unknown` 解析成 `Tianzheng` 实体（含字段名和值）。
 fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
     let entities = match craft_dwg::tianzheng::read_tianzheng(dwg_bytes) {
@@ -914,28 +889,33 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                 t.page_width *= pscale;
             }
         }
-        // 特殊符号替换（^1~^9 → U+E000~U+E008）+ 多行拆分（\r\n → 逐行，y 递减 行距）
-        // + 页宽软换行（\r\n 拆行后按页宽再拆，y 递减 行距）+ 上下标拆分（^U上标/^L下标
-        // → 0.5 字高 + 基线偏移）。
+        // 特殊符号替换（^1~^9 → U+E000~U+E008）+ 上下标拆分（^U上标/^L下标 → 0.5 字高
+        // + 基线偏移，仅单行文字）。多行文本（TDbMText/TCH_MTEXT）保持为一个 TianzhengText，
+        // 不按 \r\n 拆成逐行单行文字、也不在 io 层按页宽软换行——拆行与页宽换行是渲染层
+        // （MText width）的职责，渲染时自然换行。注意 TCH_COMPOSING（做法引注）文字也含 \n，
+        // 但它靠「逐行拆开」生成每行一条横向引线/竖线长度，故仍走旧拆分路径，只对 MTEXT 保留多行。
+        let is_mtext = matches!(e.dxf_class.as_str(), "TCH_MTEXT" | "cn:TDbMText");
         let mut expanded: Vec<cadcraft_doc::TianzhengText> = Vec::new();
         for t in texts {
             let text = craft_dwg::tianzheng::replace_tianzheng_symbols(&t.text);
-            let hard_lines: Vec<&str> = text.split('\n').map(|s| s.trim_end_matches('\r')).collect();
-            // \r\n 硬拆行之后、上下标拆分之前：对每个硬行按页宽软换行（page_width<=0 不换）。
-            let mut lines: Vec<String> = Vec::new();
-            for line in hard_lines {
-                lines.extend(soft_wrap_by_page_width(line, t.page_width, t.height, t.width_factor));
+            if is_mtext {
+                // 多行文本：保留 \r\n 整段（text 含 \r\n），渲染层按 MText 多行渲染。
+                expanded.push(cadcraft_doc::TianzhengText { text, ..t.clone() });
+                continue;
             }
-            if lines.len() <= 1 {
+            // 非 MTEXT（单行文字，或 TCH_COMPOSING 做法引注按 \n 拆行）：上下标拆分
+            // （^U上标/^L下标 → 0.5 字高 + 基线偏移）。非 MTEXT 的 page_width 恒为 0，无页宽软换行。
+            let hard_lines: Vec<&str> = text.split('\n').map(|s| s.trim_end_matches('\r')).collect();
+            if hard_lines.len() <= 1 {
                 expand_superscript(&mut expanded, &t, &text);
             } else {
                 let mut y = t.y;
                 let step = t.height + t.line_spacing;
-                for line in &lines {
+                for line in &hard_lines {
                     let lt = cadcraft_doc::TianzhengText {
                         x: t.x,
                         y,
-                        text: line.clone(),
+                        text: line.to_string(),
                         height: t.height,
                         width_factor: t.width_factor,
                         rotation: t.rotation,
@@ -944,7 +924,7 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                         page_width: t.page_width,
                         font: t.font.clone(),
                     };
-                    expand_superscript(&mut expanded, &lt, line.as_str());
+                    expand_superscript(&mut expanded, &lt, line);
                     y -= step;
                 }
             }
@@ -1047,6 +1027,21 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         } else {
             Vec::new()
         };
+        // 尺寸标注（TCH_DIMENSION2）尺寸线 + 尺寸界线几何：逆 GetDimCurve@TDbDimension2。
+        // 真正格式 V9 的 graphic_data 为空（尺寸几何不在 proxy graphics），从 raw_data 的
+        // main 流位置点 + text 流 tail 加密字段推导：尺寸线 = 位置点沿垂直方向偏移
+        // (dist2dimline×scale) 后沿方向角延伸 Σ段值（两箭头端点连线）；尺寸界线 = 各测量点
+        // （位置点 + Σ段×方向）垂直延伸到尺寸线。段值已含图元比例（mm），dimension_segments
+        // 输出即 WCS mm，直接渲染。
+        let dimension2 = if e.dxf_class == "TCH_DIMENSION2" {
+            craft_dwg::tianzheng::TianzhengReader::from_raw(&e.raw_data, e.handle_bits)
+                .as_mut()
+                .and_then(|r| r.read_tdb_dimension2())
+                .map(|f| f.dimension_segments())
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
         let handle = cadcraft_doc::Handle(e.handle);
         let class_name = e.dxf_class.clone();
         let raw_data = e.raw_data.clone();
@@ -1071,6 +1066,7 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                     elevation,
                     drawing_index,
                     composing_leaders: composing_leaders.clone(),
+                    dimension2: dimension2.clone(),
                 });
             }
         });

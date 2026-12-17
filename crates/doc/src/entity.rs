@@ -160,6 +160,12 @@ pub struct Tianzheng {
     ///   旋转角不序列化（静态读不到），横向引线方向默认「向右」是近似。非做法引注为空。
     #[serde(default, skip)]
     pub composing_leaders: Vec<Vec<(f64, f64)>>,
+    /// 尺寸标注（TCH_DIMENSION2）几何：尺寸线 + 尺寸界线线段，`(x1,y1,x2,y2)`，WCS mm。
+    /// 逆 `GetDimCurve@TDbDimension2`：尺寸线 = 位置点沿垂直方向偏移 (dist2dimline×scale)
+    /// 后沿方向角延伸 Σ段值（两箭头端点连线）；尺寸界线 = 各测量点（位置点 + Σ段×方向）
+    /// 垂直延伸到尺寸线。段值已含图元比例（mm），直接渲染。非尺寸实体为空。
+    #[serde(default, skip)]
+    pub dimension2: Vec<(f64, f64, f64, f64)>,
 }
 
 impl Tianzheng {
@@ -877,6 +883,7 @@ mod grip_tests {
             elevation: None,
             drawing_index: None,
             composing_leaders: vec![],
+            dimension2: vec![],
         };
         // 直墙：两条平行竖线，间距 240mm（方向相反，起点不对应）。
         let t = wall(vec![
