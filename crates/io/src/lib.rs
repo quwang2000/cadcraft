@@ -808,7 +808,8 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                 f
             })
             .unwrap_or_default();
-        // 墙几何：报存格式在 proxy graphics 类型 6 图元；真正格式在 text 流大数（V9 字段）。
+        // 墙几何：报存格式在 proxy graphics 类型 6 图元；真正格式在 text 流大数（V9 字段）；
+        // V8 格式（大通湖等，version<16 明文路径）在 main 流 BD double（起点/终点 Point3d）。
         let mut segments = craft_dwg::tianzheng::extract_wall_segments(&e.graphic_data);
         if segments.is_empty() {
             if let Some(f) =
@@ -816,6 +817,11 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
             {
                 segments = f.wall_segments_mm();
             }
+        }
+        if segments.is_empty() && e.dxf_class == "TCH_WALL" {
+            // V8 墙：几何在 main 流（明文 BD double，流序 Y,Z,X），坐标是相对坐标（X=0，
+            // 绝对位置在插入基点，acadrust Unknown 实体不解析插入基点）。
+            segments = craft_dwg::tianzheng::extract_wall_segments_v8(&e.raw_data, e.handle_bits);
         }
         // TCH_SHEET 表格边框线：表位置 + 真实列宽累计（与 extract_text_v9 的表格文字布局一致，
         // 复用 tianzheng::sheet_grid）。画外框矩形 + 列/行分隔线（列分隔线 x = 列左边界累计、
