@@ -1,0 +1,7 @@
+2026-12-13T17:48:29.823Z INFO  [main] cadcraft: cadcraft 0.22.0 (dev) (dev) (windows x86_64), log file C:\Users\qw784\AppData\Roaming\CADCraft\logs\cadcraft.log
+2026-12-13T17:48:29.834Z INFO  [main] cadcraft::graphics: Windows graphics: backends=Backends(DX12), DX12 compiler=Fxc
+2026-12-13T17:48:29.834Z INFO  [main] cadcraft: graphics: wgpu instance flags InstanceFlags(DEBUG | VALIDATION)
+2026-12-13T17:48:29.834Z INFO  [main] cadcraft::renderer: graphics: starting with DirectX 12 (attempt 1 of 4)
+2026-12-13T17:48:30.226Z INFO  [main] cadcraft::renderer: graphics: the start-up check passed in 11.4ms
+2026-12-13T17:48:30.252Z INFO  [main] cadcraft_ui_egui::gpu: gpu canvas: target Bgra8Unorm, stencil Some(Stencil8)
+2026-12-13T17:48:30.253Z INFO  [main] cadcraft::renderer: graphics: DirectX 12 draws the window on Intel(R) Arc(TM) Graphics (Dx12, IntegratedGpu, driver 31.0.101.5382); the canvas draws on the GPU
