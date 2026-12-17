@@ -136,10 +136,13 @@ pub struct Tianzheng {
     /// 尺寸标注箭头尖端（类型 6 零长度点）：`(x, y, dx, dy)`，尖端 + 归一化方向。
     #[serde(default, skip)]
     pub arrow_tips: Vec<(f64, f64, f64, f64)>,
-    /// 标高符号（TCH_ELEVATION）几何：`(顶点x, 顶点y, 三角形底边, 基线延伸, 引线长度, 标志)`。
-    /// 顶点是测量点/直角顶点（WCS mm）；三角形底边/基线/引线是「图纸单位」，io 层已 × pscale 成 mm；
-    /// 基线延伸 -1000 处无意义、0 表示无基线；引线 -1000×pscale 表示无引线；标志 = tail[4]
-    /// （bit2=HasBaseLine、bit3=HasLeader）。顶点 Y 未序列化（1.0 兜底）。非标高实体为 None。
+    /// 标高符号（TCH_ELEVATION）几何：`(顶点x, 顶点y, 三角形半底宽W, 基线延伸, 引线长度, 标志)`。
+    /// 顶点是测量点/直角顶点（WCS mm）；W/基线/引线是「图纸单位」，io 层已 × pscale 成 mm。真实几何
+    /// 逆 GetVertexes@TDbSymbElevation：等腰直角三角形（45°），直角在顶点、斜边水平，斜边两端
+    /// (Vx∓W, Vy±W)，W = config[0x210](全局三角比例，静态默认 3.0)×图元比例；直角边 = W·√2、斜边 = 2W。
+    /// 基线延伸（GetBaseLen = [this+0x1b0]×图元比例 = 7.0×图元比例）是基线延伸，非三角形斜边；
+    /// 0 表示无基线；引线 -1000×pscale 表示无引线；标志 = tail[4]（bit0=上/下、bit1=朝左/右、
+    /// bit2=HasBaseLine、bit3=HasLeader）。顶点 Y 未序列化（1.0 兜底）。非标高实体为 None。
     #[serde(default, skip)]
     pub elevation: Option<(f64, f64, f64, f64, f64, u8)>,
     /// 索引图名/索引指针（TCH_DRAWINGINDEX/TCH_INDEXPOINTER）圆圈几何：`(圆心x, 圆心y, 直径mm)`。
@@ -148,12 +151,11 @@ pub struct Tianzheng {
     #[serde(default, skip)]
     pub drawing_index: Option<(f64, f64, f64)>,
     /// 做法引注（TCH_COMPOSING）引线几何：每条折线是点列表（绝对坐标 mm），从插入基点
-    /// （箭头/圆点）连到「圆点标注点」的右角折线（文字 → 转折点 → 圆点，非对角线）。两腿 =
-    /// tail[8]=水平(Dist2Line)、tail[5]=垂直(DistSymbol)，io 层已 ×pscale 成 mm。折线朝向由
-    /// +0x178 方向向量（Point3d，GetRotationMatrix 变换）决定，dump_composing_tail 实测 tail
-    /// 只有 13 个标量 double、无 Point3d 方向三元组，main 流切分错位亦读不到，故方向默认
-    /// 「圆点在文字右下方」（垂直向下再水平向右）是近似，需 Frida 读 +0x178 才能精确。
-    /// 非做法引注为空。
+    /// （圆点标注点 [this+0x180]）连到文字的右角折线（圆点 → 转折点 → 文字，非对角线）。两腿 =
+    /// tail[5]=水平腿(+0x1a0)、tail[8]=垂直腿(+0x1b8)，io 层已 ×pscale 成 mm。折线方向逆
+    /// ExplodeOrDraw2d@TDbSymbComposing：acutPolar 第一段 angle=旋转[this+0x28]+π/2（垂直）、
+    /// 第二段 angle=旋转（水平）；默认旋转=0 → 向上再向右（圆点在文字左下方）。静态 tail 读不到
+    /// 旋转角（四象限），故保持默认向上+向右；精确四象限需 Frida 读 [this+0x28]。非做法引注为空。
     #[serde(default, skip)]
     pub composing_leaders: Vec<Vec<(f64, f64)>>,
 }

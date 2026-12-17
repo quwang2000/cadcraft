@@ -951,9 +951,10 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         }
         let texts = expanded;
         let graphic_data = (!e.graphic_data.is_empty()).then(|| e.graphic_data.clone());
-        // 标高符号（TCH_ELEVATION）几何：顶点(测量点)、三角形底边、基线延伸、引线长度、标志。
-        // 顶点 X 在 main 流（extract_position_v9），Y 未序列化（1.0 兜底）；三角形底边=tail[5]、
-        // 基线延伸=tail[6](flag&4)、引线=+0x1a0(flag&8)（图纸单位，×pscale 成 mm）；标志=tail[4]。
+        // 标高符号（TCH_ELEVATION）几何：顶点(测量点)、三角形半底宽、基线延伸、引线长度、标志。
+        // 顶点 X 在 main 流（extract_position_v9），Y 未序列化（1.0 兜底）；三角形半底宽 =
+        // config[0x210]（全局三角比例 3.0，静态默认）；基线延伸=tail[6](flag&4)、引线=+0x1a8(flag&8)
+        // （图纸单位，×pscale 成 mm）；标志=tail[4]（bit0=上/下、bit1=朝左/右）。
         let elevation = if e.dxf_class == "TCH_ELEVATION" {
             craft_dwg::tianzheng::TianzhengReader::from_raw(&e.raw_data, e.handle_bits)
                 .as_mut()
@@ -982,13 +983,14 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         } else {
             None
         };
-        // 做法引注（TCH_COMPOSING）引线几何：插入基点（文字位置，extract_position_v9，WCS mm）
-        // → 转折点 → 圆点标注点，是右角折线（非对角线）。两腿 = tail[5]=水平腿、tail[8]=垂直腿
-        // （Frida 实测 sys24 运行时字段 +0x1a0=水平腿、+0x1b8=垂直腿），×pscale 成 mm。折线朝向由
-        // +0x178 方向向量（Point3d，GetRotationMatrix 变换）决定，dump_composing_tail 实测 tail
-        // 只有 13 个标量 double、无 Point3d 方向三元组，main 流切分错位亦读不到，故方向默认
-        // 「圆点在文字右下方」是近似：文字 → 垂直向下(垂直腿) → 水平向右(水平腿) → 圆点，需 Frida
-        // 读 +0x178 才能精确。
+        // 做法引注（TCH_COMPOSING）引线几何：插入基点（圆点标注点 [this+0x180]，extract_position_v9，
+        // WCS mm）→ 转折点 → 文字，是右角折线（非对角线）。两腿 = tail[5]=水平腿、tail[8]=垂直腿
+        // （Frida 实测 sys24 运行时字段 +0x1a0=水平腿、+0x1b8=垂直腿），×pscale 成 mm。
+        // 折线方向逆 ExplodeOrDraw2d@TDbSymbComposing(0x1c348030)：用 acutPolar 从基点出发，
+        //   第一段 angle=旋转[this+0x28]+π/2（垂直于文字）、第二段 angle=旋转（平行于文字）。
+        //   默认旋转=0（水平文字）→ 第一段向上(+Y)、第二段向右(+X)，即「圆点在文字左下方」。
+        //   旧实现「垂直向下再水平向右（圆点右下）」垂直方向反了；精确四象限仍需 Frida 读旋转角，
+        //   静态 tail 读不到，故保持默认向上+向右。
         let composing_leaders = if e.dxf_class == "TCH_COMPOSING" {
             let base = craft_dwg::tianzheng::extract_position_v9(&e.raw_data)
                 .map(|(x, y, _)| (x, y));
@@ -999,7 +1001,7 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
             match (base, legs) {
                 (Some((bx, by)), Some((h, v))) => {
                     let (h, v) = (h * pscale, v * pscale);
-                    vec![vec![(bx, by), (bx, by - v), (bx + h, by - v)]]
+                    vec![vec![(bx, by), (bx, by + v), (bx + h, by + v)]]
                 }
                 _ => Vec::new(),
             }
