@@ -914,14 +914,6 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                 t.page_width *= pscale;
             }
         }
-        // 标高文字位置偏移：与三角形顶点同源（read_tdb_text 把文字定位在插入基点，天正实际在
-        // 顶点上方/下方）。先对齐到顶点（+163.56mm），文字再往三角形外偏移的量待精确公式。
-        if e.dxf_class == "TCH_ELEVATION" {
-            for t in &mut texts {
-                let neg = t.text.trim_start().starts_with('-');
-                t.y += if neg { -163.56 } else { 163.56 };
-            }
-        }
         // 特殊符号替换（^1~^9 → U+E000~U+E008）+ 多行拆分（\r\n → 逐行，y 递减 行距）
         // + 页宽软换行（\r\n 拆行后按页宽再拆，y 递减 行距）+ 上下标拆分（^U上标/^L下标
         // → 0.5 字高 + 基线偏移）。
@@ -960,21 +952,21 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         let texts = expanded;
         let graphic_data = (!e.graphic_data.is_empty()).then(|| e.graphic_data.clone());
         // 标高符号（TCH_ELEVATION）几何：顶点(测量点)、三角形半底宽、基线延伸、引线长度、标志。
-        // 顶点 X 在 main 流（extract_position_v9），Y 未序列化（1.0 兜底）；三角形半底宽 =
-        // config[0x210]（全局三角比例 3.0，静态默认）；基线延伸=tail[6](flag&4)、引线=+0x1a8(flag&8)
-        // （图纸单位，×pscale 成 mm）；标志=tail[4]（bit0=上/下、bit1=朝左/右）。
+        // 顶点 X、Y 都在 main 流（extract_position_v9 已按 (Y,X)→(X,Y) 重排读回，Frida 实测
+        // 顶点 = 完整对象 +0x180/+0x188）；三角形半底宽 = config[0x210]（全局三角比例 3.0，
+        // 静态默认）；基线延伸=tail[6](flag&4)、引线=+0x1a8(flag&8)（图纸单位，×pscale 成 mm）；
+        // 标志=tail[4]（bit0=上/下、bit1=朝左/右）。
         let elevation = if e.dxf_class == "TCH_ELEVATION" {
             craft_dwg::tianzheng::TianzhengReader::from_raw(&e.raw_data, e.handle_bits)
                 .as_mut()
                 .and_then(|r| r.read_tdb_symb_elevation())
                 .map(|f| {
-                    // Frida 实测：extract_position_v9 读的是「插入基点」，而三角形直角顶点（测量点）
-                    // = 插入基点 + (0, sy×163.56mm)。sy = flag bit0（0=朝上+1、1=朝下-1）。163.56mm
-                    // 是 Frida 实测值（h=1A4C3，字高 13.2 图纸单位），随字高变化待精确公式。
-                    let sy = if (f.flag & 1) == 0 { 1.0 } else { -1.0 };
+                    // extract_position_v9 读的就是「顶点(测量点)」本身（无独立「插入基点」字段），
+                    // 故直接取 (vertex.0, vertex.1)，不再加 163.56mm 偏移（该偏移是早期误把
+                    // 顶点 X 当「插入基点 Y」与另一张图纸的顶点 Y 相减得到的错误值，已回退）。
                     (
                         f.vertex.0,
-                        f.vertex.1 + sy * 163.56,
+                        f.vertex.1,
                         f.base_len * pscale,
                         f.baseline_len * pscale,
                         f.leader_len * pscale,
@@ -995,25 +987,37 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         } else {
             None
         };
-        // 做法引注（TCH_COMPOSING）引线几何：插入基点（圆点标注点 [this+0x180]，extract_position_v9，
-        // WCS mm）→ 转折点 → 文字，是右角折线（非对角线）。两腿 = tail[5]=水平腿、tail[8]=垂直腿
-        // （Frida 实测 sys24 运行时字段 +0x1a0=水平腿、+0x1b8=垂直腿），×pscale 成 mm。
-        // 折线方向逆 ExplodeOrDraw2d@TDbSymbComposing(0x1c348030)：用 acutPolar 从基点出发，
-        //   第一段 angle=旋转[this+0x28]+π/2（垂直于文字）、第二段 angle=旋转（平行于文字）。
-        //   默认旋转=0（水平文字）→ 第一段向上(+Y)、第二段向右(+X)，即「圆点在文字左下方」。
-        //   旧实现「垂直向下再水平向右（圆点右下）」垂直方向反了；精确四象限仍需 Frida 读旋转角，
-        //   静态 tail 读不到，故保持默认向上+向右。
+        // 做法引注（TCH_COMPOSING）引线几何：逆 ExplodeOrDraw2d@TDbSymbComposing(0x1c348030)：
+        //   - 主引线 = 直线 PointA(+0x168) → PointB(+0x180)，两端点都是运行时字段、静态读不到，
+        //     这里用「插入基点（extract_position_v9 = PointB）→ 文字首行」近似（圆点在基点左下方）。
+        //   - N 条横向引线（每条做法文字行一条）：每条从 PointB 沿文字基线方向（旋转角，默认 0=
+        //     向右 +X）延伸 GetTextBaseLen = tail[5]（运行时字段 +0x1a0，图纸单位）×pscale 成 mm。
+        //     数量 = 文字行数（GetTexts@0x1c36b810 按 '\n' 拆 [this+0x198]）。
+        // ⚠️ tail[8]（运行时 +0x1b8）是 GetPageWidth 字段、不是引线腿（旧代码误当「垂直腿」）。
+        //   旋转角不序列化（静态读不到），横向引线方向默认「向右」是近似；横向引线逐行对齐
+        //   texts（已在多行拆分时按 height+line_spacing 纵向排好）。
         let composing_leaders = if e.dxf_class == "TCH_COMPOSING" {
             let base = craft_dwg::tianzheng::extract_position_v9(&e.raw_data)
                 .map(|(x, y, _)| (x, y));
-            let legs = craft_dwg::tianzheng::TianzhengReader::from_raw(&e.raw_data, e.handle_bits)
+            let text_base_len = craft_dwg::tianzheng::TianzhengReader::from_raw(&e.raw_data, e.handle_bits)
                 .as_mut()
                 .and_then(|r| r.read_tdb_symb_composing())
-                .and_then(|f| f.leader_legs);
-            match (base, legs) {
-                (Some((bx, by)), Some((h, v))) => {
-                    let (h, v) = (h * pscale, v * pscale);
-                    vec![vec![(bx, by), (bx, by + v), (bx + h, by + v)]]
+                .and_then(|f| f.text_base_len);
+            match base {
+                Some((bx, by)) => {
+                    let mut leaders: Vec<Vec<(f64, f64)>> = Vec::new();
+                    // 主引线：插入基点（PointB/圆点标注点）→ 文字块（用文字首行近似）。
+                    if let Some(t) = texts.first() {
+                        leaders.push(vec![(bx, by), (t.x, t.y)]);
+                    }
+                    // N 条横向引线：每条从文字行左端沿基线向右延伸 GetTextBaseLen。
+                    if let Some(tbl) = text_base_len {
+                        let len = tbl * pscale;
+                        for t in &texts {
+                            leaders.push(vec![(t.x, t.y), (t.x + len, t.y)]);
+                        }
+                    }
+                    leaders
                 }
                 _ => Vec::new(),
             }

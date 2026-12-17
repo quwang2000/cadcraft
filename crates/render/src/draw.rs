@@ -355,12 +355,11 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                     stroke(b, &[Vec2::new(cx + r, cy), Vec2::new(cx + r + 1280.0, cy)]);
                 }
             }
-            // 做法引注（TCH_COMPOSING）引线：从插入基点（箭头/圆点）连到「圆点标注点」的右角折线
-            // （非对角线），两腿分别水平(tail[8]=Dist2Line)、垂直(tail[5]=DistSymbol)，io 层已 ×
-            // pscale 成 mm 并展开成折线点列（composing_leaders，绝对坐标 mm）。折线朝向由 +0x178
-            // 方向向量（Point3d，GetRotationMatrix 变换）决定，dump_composing_tail 实测 tail 只有
-            // 13 个标量 double（字高/旋转/对齐/标志/两腿长度等），无 Point3d 方向三元组，main 流
-            // 切分错位亦读不到，故方向默认「圆点在文字右下方」是近似，需 Frida 读 +0x178 才能精确。
+            // 做法引注（TCH_COMPOSING）引线：io 层已 ×pscale 成 mm 并展开成折线点列
+            // （composing_leaders，绝对坐标 mm）。第 1 条 = 主引线（圆点 → 文字块，近似），
+            // 其余 N 条 = 横向引线（每行做法文字一条，长度 = GetTextBaseLen = tail[5]×pscale，
+            // 方向沿文字基线，默认向右）。折线朝向由旋转角（静态 tail 读不到）决定，故方向
+            // 默认「向右」是近似。
             for leader in &t.composing_leaders {
                 let pts: Vec<Vec2> = leader.iter().map(|(x, y)| Vec2::new(*x, *y)).collect();
                 stroke(b, &pts);

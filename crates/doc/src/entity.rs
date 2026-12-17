@@ -150,12 +150,14 @@ pub struct Tianzheng {
     /// 直径=tail[7] 是假设，待真实图纸验证（天正标准≈10mm）。非索引图名为 None。
     #[serde(default, skip)]
     pub drawing_index: Option<(f64, f64, f64)>,
-    /// 做法引注（TCH_COMPOSING）引线几何：每条折线是点列表（绝对坐标 mm），从插入基点
-    /// （圆点标注点 [this+0x180]）连到文字的右角折线（圆点 → 转折点 → 文字，非对角线）。两腿 =
-    /// tail[5]=水平腿(+0x1a0)、tail[8]=垂直腿(+0x1b8)，io 层已 ×pscale 成 mm。折线方向逆
-    /// ExplodeOrDraw2d@TDbSymbComposing：acutPolar 第一段 angle=旋转[this+0x28]+π/2（垂直）、
-    /// 第二段 angle=旋转（水平）；默认旋转=0 → 向上再向右（圆点在文字左下方）。静态 tail 读不到
-    /// 旋转角（四象限），故保持默认向上+向右；精确四象限需 Frida 读 [this+0x28]。非做法引注为空。
+    /// 做法引注（TCH_COMPOSING）引线几何：每条折线是点列表（绝对坐标 mm）。逆
+    /// ExplodeOrDraw2d@TDbSymbComposing(0x1c348030)：
+    ///   - 第 1 条 = 主引线（插入基点/圆点标注点 PointB → 文字块），两端点 PointA(+0x168)/
+    ///     PointB(+0x180) 是运行时字段、静态读不到，io 层用「基点 → 文字首行」近似。
+    ///   - 其余 N 条 = 横向引线，每条做法文字行一条（数量=文字行数，GetTexts 按 '\n' 拆），
+    ///     长度 = GetTextBaseLen（tail[5]=运行时字段 +0x1a0，图纸单位）×pscale 成 mm，方向沿
+    ///     文字基线（旋转角，默认 0=向右）。⚠️ tail[8]（+0x1b8）是 GetPageWidth 字段、非引线腿。
+    ///   旋转角不序列化（静态读不到），横向引线方向默认「向右」是近似。非做法引注为空。
     #[serde(default, skip)]
     pub composing_leaders: Vec<Vec<(f64, f64)>>,
 }
