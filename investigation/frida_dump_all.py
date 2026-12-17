@@ -162,11 +162,19 @@ if (!m) {
         var key = t.toString();
         if (diSeen[key]) return;
         diSeen[key] = 1;
-        var cx = rdDbl(t.add(0x170)), cy = rdDbl(t.add(0x178));
+        // Frida 实测圆心在 +0x160/+0x168（WCS），半径 +0x188=0.5
+        var cx = rdDbl(t.add(0x160)), cy = rdDbl(t.add(0x168));
         var r  = rdDbl(t.add(0x188));
+        // GetLeaderLen 读完整对象的 this+0xe0(XDataMap)，ExplodeOrDraw2d 的 this 可能是
+        // TEntityBase 子对象(±0x18)。对多个候选探测，取第一个有限正值。
         var ll = null;
-        try { ll = GetLeaderLen(t); } catch (e) {}
-        // 也 dump 0x160..0x1a0 供核对（圆心/半径/引线可能在附近）
+        var cands = [t, t.sub(0x18), t.add(0x18), t.sub(0x20), t.add(0x20)];
+        for (var k = 0; k < cands.length; k++) {
+            try {
+                var v = GetLeaderLen(cands[k]);
+                if (v !== null && Number.isFinite(v) && v > 0) { ll = v; break; }
+            } catch (e) {}
+        }
         var dbg = [];
         for (var off = 0x160; off <= 0x1a0; off += 8) dbg.push(off.toString(16) + '=' + (rdDbl(t.add(off))));
         send({ type: 'di', center: [cx, cy], radius: r, leaderLen: ll, dbg: dbg });
