@@ -914,6 +914,14 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                 t.page_width *= pscale;
             }
         }
+        // 标高文字位置偏移：与三角形顶点同源（read_tdb_text 把文字定位在插入基点，天正实际在
+        // 顶点上方/下方）。先对齐到顶点（+163.56mm），文字再往三角形外偏移的量待精确公式。
+        if e.dxf_class == "TCH_ELEVATION" {
+            for t in &mut texts {
+                let neg = t.text.trim_start().starts_with('-');
+                t.y += if neg { -163.56 } else { 163.56 };
+            }
+        }
         // 特殊符号替换（^1~^9 → U+E000~U+E008）+ 多行拆分（\r\n → 逐行，y 递减 行距）
         // + 页宽软换行（\r\n 拆行后按页宽再拆，y 递减 行距）+ 上下标拆分（^U上标/^L下标
         // → 0.5 字高 + 基线偏移）。
@@ -960,9 +968,13 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                 .as_mut()
                 .and_then(|r| r.read_tdb_symb_elevation())
                 .map(|f| {
+                    // Frida 实测：extract_position_v9 读的是「插入基点」，而三角形直角顶点（测量点）
+                    // = 插入基点 + (0, sy×163.56mm)。sy = flag bit0（0=朝上+1、1=朝下-1）。163.56mm
+                    // 是 Frida 实测值（h=1A4C3，字高 13.2 图纸单位），随字高变化待精确公式。
+                    let sy = if (f.flag & 1) == 0 { 1.0 } else { -1.0 };
                     (
                         f.vertex.0,
-                        f.vertex.1,
+                        f.vertex.1 + sy * 163.56,
                         f.base_len * pscale,
                         f.baseline_len * pscale,
                         f.leader_len * pscale,
