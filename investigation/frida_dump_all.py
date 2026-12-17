@@ -79,6 +79,7 @@ if (!m) {
         // drawing-index (TCH_DRAWINGINDEX)
         di_ExplodeOrDraw2d: 0x34ab40,
         di_GetLeaderLen: 0x362400,
+        di_GetRadius: 0x363c90,
         // composing (TCH_COMPOSING)
         comp_ExplodeOrDraw2d: 0x348030
     };
@@ -90,6 +91,7 @@ if (!m) {
     var GetColumnWidth = new NativeFunction(base.add(R.GetColumnWidth), 'double',  ['pointer', 'int']);
     var GetRowHeight   = new NativeFunction(base.add(R.GetRowHeight),   'double',  ['pointer', 'int']);
     var GetLeaderLen   = new NativeFunction(base.add(R.di_GetLeaderLen),'double',  ['pointer']);
+    var GetRadius      = new NativeFunction(base.add(R.di_GetRadius),   'double',  ['pointer', 'int']);
 
     function rdDbl(p) { try { return p.readDouble(); } catch (e) { return null; } }
     function rdPtr(p) { try { return p.readPointer(); } catch (e) { return null; } }
@@ -162,22 +164,24 @@ if (!m) {
         var key = t.toString();
         if (diSeen[key]) return;
         diSeen[key] = 1;
-        // Frida 实测圆心在 +0x160/+0x168（WCS），半径 +0x188=0.5
         var cx = rdDbl(t.add(0x160)), cy = rdDbl(t.add(0x168));
-        var r  = rdDbl(t.add(0x188));
-        // GetLeaderLen 读完整对象的 this+0xe0(XDataMap)，ExplodeOrDraw2d 的 this 可能是
-        // TEntityBase 子对象(±0x18)。对多个候选探测，取第一个有限正值。
-        var ll = null;
+        // GetLeaderLen/GetRadius 读完整对象的字段（this+0xe0 XDataMap / +0x190 半径基础值），
+        // ExplodeOrDraw2d 的 this 可能是 TEntityBase 子对象(±0x18)。多候选探测。
         var cands = [t, t.sub(0x18), t.add(0x18), t.sub(0x20), t.add(0x20)];
+        var ll = null, rr = null;
         for (var k = 0; k < cands.length; k++) {
             try {
                 var v = GetLeaderLen(cands[k]);
-                if (v !== null && Number.isFinite(v) && v > 0) { ll = v; break; }
+                if (v !== null && Number.isFinite(v) && v > 0 && ll === null) { ll = v; }
+            } catch (e) {}
+            try {
+                var rv = GetRadius(cands[k], 0);
+                if (rv !== null && Number.isFinite(rv) && rv > 0 && rr === null) { rr = rv; }
             } catch (e) {}
         }
         var dbg = [];
-        for (var off = 0x160; off <= 0x1a0; off += 8) dbg.push(off.toString(16) + '=' + (rdDbl(t.add(off))));
-        send({ type: 'di', center: [cx, cy], radius: r, leaderLen: ll, dbg: dbg });
+        for (var off = 0x160; off <= 0x1b0; off += 8) dbg.push(off.toString(16) + '=' + (rdDbl(t.add(off))));
+        send({ type: 'di', center: [cx, cy], radius: rr, leaderLen: ll, dbg: dbg });
     }
 
     // ---- 3. composing ----
