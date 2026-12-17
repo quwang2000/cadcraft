@@ -322,16 +322,19 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                         Vec2::new(vx + w, vy + sy * w),
                     );
                     stroke(b, &[pa, pb, pc, pa]);
-                    // 基线延伸（flag&4）：顶点高度的水平线。方向由 flag bit1 决定（0=朝左、1=朝右）。
+                    // 基线延伸（flag&4）与引线（flag&8）都从「斜边（顶边）高度」引出，不是直角顶点：
+                    // 斜边在 vy+sy·w（顶边），直角顶点在 vy（底边）。基线延伸是斜边高度上的水平线，
+                    // 方向由 flag bit1 决定（0=朝左、1=朝右）。
+                    let edge_y = vy + sy * w;
                     if baseline > 0.0 {
                         let dir = if (flag & 2) == 0 { 1.0 } else { -1.0 };
-                        stroke(b, &[Vec2::new(vx - dir * baseline, vy), Vec2::new(vx + dir * w, vy)]);
+                        stroke(b, &[Vec2::new(vx - dir * baseline, edge_y), Vec2::new(vx + dir * w, edge_y)]);
                     }
-                    // 引线（flag&8）：顶点 → 转折点（沿 sy 方向 leader）→ 文字位置，L 形折线。
+                    // 引线（flag&8）：斜边（顶边）→ 转折点（沿 sy 方向 leader）→ 文字位置，L 形折线。
                     if leader > 0.0 {
                         if let Some(tx) = t.texts.first() {
-                            let bend = Vec2::new(vx, vy + sy * leader);
-                            stroke(b, &[Vec2::new(vx, vy), bend, Vec2::new(tx.x, tx.y)]);
+                            let bend = Vec2::new(vx, edge_y + sy * leader);
+                            stroke(b, &[Vec2::new(vx, edge_y), bend, Vec2::new(tx.x, tx.y)]);
                         }
                     }
                 }
