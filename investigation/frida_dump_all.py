@@ -81,7 +81,9 @@ if (!m) {
         di_GetLeaderLen: 0x362400,
         di_GetRadius: 0x363c90,
         // composing (TCH_COMPOSING)
-        comp_ExplodeOrDraw2d: 0x348030
+        comp_ExplodeOrDraw2d: 0x348030,
+        // elevation (TCH_ELEVATION)
+        elev_ExplodeOrDraw2d: 0x34f910
     };
 
     var GetColumnNum   = new NativeFunction(base.add(R.GetColumnNum),   'int',     ['pointer']);
@@ -125,7 +127,7 @@ if (!m) {
         return null;
     }
 
-    var sheetSeen = {}, diSeen = {}, compSeen = {};
+    var sheetSeen = {}, diSeen = {}, compSeen = {}, elevSeen = {};
 
     // ---- 1. table ----
     function dumpSheet(t) {
@@ -195,10 +197,22 @@ if (!m) {
         send({ type: 'comp', dbg: dbg });
     }
 
+    // ---- 4. elevation ----
+    function dumpElevation(t) {
+        var key = t.toString();
+        if (elevSeen[key]) return;
+        elevSeen[key] = 1;
+        // 顶点(+0x178/0x180)、字高(+0x188)、基线(+0x190)、引线(+0x1a0)：dump 0x160..0x1b0
+        var dbg = [];
+        for (var off = 0x160; off <= 0x1b0; off += 8) dbg.push(off.toString(16) + '=' + (rdDbl(t.add(off))));
+        send({ type: 'elev', dbg: dbg });
+    }
+
     Interceptor.attach(base.add(R.sheet_dwgInFields), { onEnter: function (a) { this.t = a[0]; }, onLeave: function () { try { dumpSheet(this.t); } catch (e) {} } });
     Interceptor.attach(base.add(R.sheet_ExplodeOrDraw2d), { onEnter: function (a) { this.t = a[0]; }, onLeave: function () { try { dumpSheet(this.t); } catch (e) {} } });
     Interceptor.attach(base.add(R.di_ExplodeOrDraw2d), { onEnter: function (a) { this.t = a[0]; }, onLeave: function () { try { dumpDrawingIndex(this.t); } catch (e) {} } });
     Interceptor.attach(base.add(R.comp_ExplodeOrDraw2d), { onEnter: function (a) { this.t = a[0]; }, onLeave: function () { try { dumpComposing(this.t); } catch (e) {} } });
+    Interceptor.attach(base.add(R.elev_ExplodeOrDraw2d), { onEnter: function (a) { this.t = a[0]; }, onLeave: function () { try { dumpElevation(this.t); } catch (e) {} } });
 
     send({ type: 'ready', msg: 'hooks set. Trigger with ZOOM E / REGEN (or reopen drawing).' });
 }
@@ -270,6 +284,11 @@ def main():
             elif t == "comp":
                 log("")
                 log("=== COMPOSING dbg(0x170..0x1d8) ===")
+                log("  " + " ".join(p["dbg"]))
+                flush()
+            elif t == "elev":
+                log("")
+                log("=== ELEVATION dbg(0x160..0x1b0) ===")
                 log("  " + " ".join(p["dbg"]))
                 flush()
         elif msg.get("type") == "error":
