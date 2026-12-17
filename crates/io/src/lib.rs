@@ -773,11 +773,13 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         Ok(e) => e,
         Err(_) => return,
     };
-    // 天正「当前比例」（出图比例 1:N 的 N，存 TCH_DBCONFIG 对象），字高 = 图纸单位 × 该比例。
-    let pscale = craft_dwg::tianzheng::read_dbconfig_pscale(dwg_bytes).unwrap_or(100.0);
     // STYLE 表（样式名 → 字体名 + 字高比例），用于天正文字字体映射。
     let text_styles = craft_dwg::tianzheng::read_text_styles(dwg_bytes);
     for e in entities {
+        // 图元比例（出图比例 1:N 的 N）随实体而异，存每个实体 fixed_fields[1]；字高/符号/引线
+        // 的「图纸单位 × 图元比例 = mm」。TDbConfig 的「当前比例」（read_dbconfig_pscale）是全局
+        // 默认值（常为 100），与本实体无关——用它会把 1:50 的标高/索引图名/做法引注放大一倍。
+        let e_scale = craft_dwg::tianzheng::read_entity_scale(&e.raw_data, e.handle_bits);
         // 字体映射：实体类名 → 样式名（tail[0] 样式ID 是悬空 handle，保存时被重编号，改用类名语义）。
         let style_name = craft_dwg::tianzheng::tianzheng_style_name(&e.dxf_class);
         let style_font = text_styles
@@ -881,12 +883,12 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
             if t.height <= 0.0 {
                 t.height = inherit;
             }
-            // 字段流（V9）的 height/行距 是「图纸单位」，×当前比例(pscale) 才是 mm。
+            // 字段流（V9）的 height/行距 是「图纸单位」，×图元比例(e_scale) 才是 mm。
             // type 38 报存文字的 height 已是 mm，不乘。TCH_SHEET 表格字高=TGridStyle+0x20(图纸单位)，需乘。
             if !from_type38 {
-                t.height *= pscale;
-                t.line_spacing *= pscale;
-                t.page_width *= pscale;
+                t.height *= e_scale;
+                t.line_spacing *= e_scale;
+                t.page_width *= e_scale;
             }
         }
         // 特殊符号替换（^1~^9 → U+E000~U+E008）+ 上下标拆分（^U上标/^L下标 → 0.5 字高
@@ -967,9 +969,9 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                     (
                         f.vertex.0,
                         f.vertex.1,
-                        f.base_len * pscale,
-                        f.baseline_len * pscale,
-                        f.leader_len * pscale,
+                        f.base_len * e_scale,
+                        f.baseline_len * e_scale,
+                        f.leader_len * e_scale,
                         f.flag,
                     )
                 })
@@ -977,13 +979,14 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
             None
         };
         // 索引图名/索引指针（TCH_DRAWINGINDEX/TCH_INDEXPOINTER）圆圈几何：圆心 = 插入基点
-        // （extract_position_v9），直径固定 1.0 图纸单位 ×pscale 成 mm（=100mm）。
-        // Frida 实测 sys24 运行时半径 +0x188=0.5 → 直径 1.0；tail[7]=9.0 是误读，已废弃。
+        // （extract_position_v9），直径 = tail[4]（7.0 图纸单位，×图元比例成 mm）。radius=0 的
+        // 特殊索引（TCH_INDEXPOINTER 无圆圈/引线）read_tdb_drawing_index 返回 None，跳过圆圈。
+        // 引线布尔 = 样式门控（XData "T20d27"，运行时字段），静态一律 false（见 read_tdb_drawing_index）。
         let drawing_index = if matches!(e.dxf_class.as_str(), "TCH_DRAWINGINDEX" | "TCH_INDEXPOINTER") {
             craft_dwg::tianzheng::TianzhengReader::from_raw(&e.raw_data, e.handle_bits)
                 .as_mut()
                 .and_then(|r| r.read_tdb_drawing_index())
-                .map(|f| (f.center.0, f.center.1, f.diameter * pscale))
+                .map(|f| (f.center.0, f.center.1, f.diameter * e_scale, f.has_leader))
         } else {
             None
         };
@@ -1015,7 +1018,7 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                     }
                     // N 条横向引线：每条从文字行左端沿基线向右延伸 GetTextBaseLen。
                     if let Some(tbl) = text_base_len {
-                        let len = tbl * pscale;
+                        let len = tbl * e_scale;
                         for t in &texts {
                             leaders.push(vec![(t.x, t.y), (t.x + len, t.y)]);
                         }

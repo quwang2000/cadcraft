@@ -347,10 +347,10 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
             }
             // 索引图名/索引指针（TCH_DRAWINGINDEX/TCH_INDEXPOINTER）圆圈几何：一个圆圈 + 圆内
             // 一条水平分隔线（圆内上部图号文字、下部比例/图名，文字已走 texts 渲染）+ 一条引线。
-            // 圆心 = 插入基点，直径 = tail[7]×pscale（mm）。直径=tail[7] 是假设，待真实图纸验证
+            // 圆心 = 插入基点，直径 = tail[4]×pscale（mm）。直径=tail[4] 是假设，待真实图纸验证
             // （天正标准≈10mm）。
             if t.class_name == "TCH_DRAWINGINDEX" || t.class_name == "TCH_INDEXPOINTER" {
-                if let Some((cx, cy, diameter)) = t.drawing_index {
+                if let Some((cx, cy, diameter, has_leader)) = t.drawing_index {
                     let r = diameter / 2.0;
                     let c = cadcraft_geom::Circle::new(Vec2::new(cx, cy), r);
                     let mut pts = Vec::new();
@@ -358,10 +358,14 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                     stroke(b, &pts);
                     // 圆内水平分隔线：y = 圆心 y，x 从圆心-半径 到 圆心+半径。
                     stroke(b, &[Vec2::new(cx - r, cy), Vec2::new(cx + r, cy)]);
-                    // 索引图名引线：从圆圈右边缘向右引出。Frida 实测 GetLeaderLen 返回值 = 1280mm
-                    // （= GetEndAngle(图元比例100) × T20d33(12.8)，固定值；radius=0 的特殊实体是
-                    // 2560）。被索引图方向不序列化，故方向默认朝右(+X)、长度用 Frida 实测 1280mm。
-                    stroke(b, &[Vec2::new(cx + r, cy), Vec2::new(cx + r + 1280.0, cy)]);
+                    // 索引图名引线：从圆圈右边缘向右引出。逆 ExplodeOrDraw2d@TDbSymbDrawingIndex，
+                    // 引线仅当 GetDrawingIndexStyle()==1（XData "T20d27"，运行时字段不序列化）时画，
+                    // 静态读不到故 has_leader 恒 false，不再无条件画引线（旧代码给无引线索引图名
+                    // 误加 1280mm 引线）。方向/长度：GetLeaderLen=GetEndAngle×T20d33+图名字高×扇形角
+                    // +图名宽度（1280mm@100，radius=0 特殊实体 2560），方向不序列化默认朝右。
+                    if has_leader {
+                        stroke(b, &[Vec2::new(cx + r, cy), Vec2::new(cx + r + 1280.0, cy)]);
+                    }
                 }
             }
             // 做法引注（TCH_COMPOSING）引线：io 层已 ×pscale 成 mm 并展开成折线点列

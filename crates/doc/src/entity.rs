@@ -145,11 +145,12 @@ pub struct Tianzheng {
     /// bit2=HasBaseLine、bit3=HasLeader）。顶点 Y 未序列化（1.0 兜底）。非标高实体为 None。
     #[serde(default, skip)]
     pub elevation: Option<(f64, f64, f64, f64, f64, u8)>,
-    /// 索引图名/索引指针（TCH_DRAWINGINDEX/TCH_INDEXPOINTER）圆圈几何：`(圆心x, 圆心y, 直径mm)`。
-    /// 圆心 = 插入基点（WCS mm）；直径 = tail[7] 图纸单位 × pscale，io 层已乘成 mm。
-    /// 直径=tail[7] 是假设，待真实图纸验证（天正标准≈10mm）。非索引图名为 None。
+    /// 索引图名/索引指针（TCH_DRAWINGINDEX/TCH_INDEXPOINTER）圆圈几何：
+    /// `(圆心x, 圆心y, 直径mm, 有引线)`。圆心 = 插入基点（WCS mm）；直径 = tail[4] 图纸单位
+    /// × pscale，io 层已乘成 mm。引线布尔逆 `ExplodeOrDraw2d@TDbSymbDrawingIndex` 的样式门控
+    /// （XData "T20d27"，运行时字段不序列化），静态一律 false。非索引图名为 None。
     #[serde(default, skip)]
-    pub drawing_index: Option<(f64, f64, f64)>,
+    pub drawing_index: Option<(f64, f64, f64, bool)>,
     /// 做法引注（TCH_COMPOSING）引线几何：每条折线是点列表（绝对坐标 mm）。逆
     /// ExplodeOrDraw2d@TDbSymbComposing(0x1c348030)：
     ///   - 第 1 条 = 主引线（插入基点/圆点标注点 PointB → 文字块），两端点 PointA(+0x168)/
