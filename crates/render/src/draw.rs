@@ -350,12 +350,10 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                     stroke(b, &pts);
                     // 圆内水平分隔线：y = 圆心 y，x 从圆心-半径 到 圆心+半径。
                     stroke(b, &[Vec2::new(cx - r, cy), Vec2::new(cx + r, cy)]);
-                    // 索引图名引线：从圆圈边缘连到「被索引图区域」的一条直线（圆圈边缘 → 圆心 +
-                    // 方向 × 直径×1.5）。精确长度 = T20d33（运行时 XDataMap，GetLeaderLen =
-                    // GetEndAngle×T20d33 + 图名字高×扇形角 + 图名文字宽度，静态读不到），被索引图
-                    // 方向也不序列化，故方向默认朝右(+X)、长度用直径×1.5 近似；需 Frida 读
-                    // GetLeaderLen 才能精确。
-                    stroke(b, &[Vec2::new(cx + r, cy), Vec2::new(cx + r + diameter * 1.5, cy)]);
+                    // 索引图名引线：从圆圈右边缘向右引出。Frida 实测 GetLeaderLen 返回值 = 1280mm
+                    // （= GetEndAngle(图元比例100) × T20d33(12.8)，固定值；radius=0 的特殊实体是
+                    // 2560）。被索引图方向不序列化，故方向默认朝右(+X)、长度用 Frida 实测 1280mm。
+                    stroke(b, &[Vec2::new(cx + r, cy), Vec2::new(cx + r + 1280.0, cy)]);
                 }
             }
             // 做法引注（TCH_COMPOSING）引线：从插入基点（箭头/圆点）连到「圆点标注点」的右角折线
