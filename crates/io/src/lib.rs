@@ -949,7 +949,27 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                 }
             }
         }
-        let texts = expanded;
+        let mut texts = expanded;
+        // 做法引注（TCH_COMPOSING）文字块应位于圆点上方（上端）：圆点 PointA = 插入基点
+        // （extract_position_v9 读的就是圆点本身），文字块 PointB 在圆点上方，竖线（主引线）
+        // = 圆点 → 文字块中心。竖线长度 = PointB.Y − PointA.Y 是运行时字段（相对
+        // ExplodeOrDraw2d this 的 +0x180/+0x188，静态 tail 读不到），用「文字块高度」近似。
+        // 文字块垂直居中于竖线上端，故首行再上移 (n−1)·step/2（step = 字高+行距，均已是 mm）。
+        let composing_leader_len = if e.dxf_class == "TCH_COMPOSING" && !texts.is_empty() {
+            let h = texts[0].height;
+            let ls = texts[0].line_spacing;
+            let step = h + ls;
+            let n = texts.len() as f64;
+            let block_h = (n - 1.0) * step + h; // 文字块总高（mm）
+            let l = block_h; // 竖线长度近似
+            let shift = l + (n - 1.0) * step / 2.0; // 文字中心对齐到竖线上端
+            for t in &mut texts {
+                t.y += shift;
+            }
+            Some(l)
+        } else {
+            None
+        };
         let graphic_data = (!e.graphic_data.is_empty()).then(|| e.graphic_data.clone());
         // 标高符号（TCH_ELEVATION）几何：顶点(测量点)、三角形半底宽、基线延伸、引线长度、标志。
         // 顶点 X、Y 都在 main 流（extract_position_v9 已按 (Y,X)→(X,Y) 重排读回，Frida 实测
@@ -988,14 +1008,15 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
             None
         };
         // 做法引注（TCH_COMPOSING）引线几何：逆 ExplodeOrDraw2d@TDbSymbComposing(0x1c348030)：
-        //   - 主引线 = 直线 PointA(+0x168) → PointB(+0x180)，两端点都是运行时字段、静态读不到，
-        //     这里用「插入基点（extract_position_v9 = PointB）→ 文字首行」近似（圆点在基点左下方）。
-        //   - N 条横向引线（每条做法文字行一条）：每条从 PointB 沿文字基线方向（旋转角，默认 0=
-        //     向右 +X）延伸 GetTextBaseLen = tail[5]（运行时字段 +0x1a0，图纸单位）×pscale 成 mm。
-        //     数量 = 文字行数（GetTexts@0x1c36b810 按 '\n' 拆 [this+0x198]）。
+        //   - 主引线 = 直线 PointA(+0x168 圆点) → PointB(+0x180 文字块中心)，两端点都是运行时
+        //     字段、静态读不到。extract_position_v9 读的是圆点 PointA（插入基点），文字块
+        //     PointB 在圆点上方。竖线长度用文字块高度近似（composing_leader_len，见上）。
+        //   - N 条横向引线（每条做法文字行一条）：每条从文字行左端沿文字基线方向（旋转角，
+        //     默认 0=向右 +X）延伸 GetTextBaseLen = tail[5]（运行时字段 +0x1a0，图纸单位）
+        //     ×pscale 成 mm。数量 = 文字行数（GetTexts@0x1c36b810 按 '\n' 拆 [this+0x198]）。
         // ⚠️ tail[8]（运行时 +0x1b8）是 GetPageWidth 字段、不是引线腿（旧代码误当「垂直腿」）。
         //   旋转角不序列化（静态读不到），横向引线方向默认「向右」是近似；横向引线逐行对齐
-        //   texts（已在多行拆分时按 height+line_spacing 纵向排好）。
+        //   texts（文字块已上移，见 composing_leader_len 的 shift）。
         let composing_leaders = if e.dxf_class == "TCH_COMPOSING" {
             let base = craft_dwg::tianzheng::extract_position_v9(&e.raw_data)
                 .map(|(x, y, _)| (x, y));
@@ -1006,8 +1027,10 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
             match base {
                 Some((bx, by)) => {
                     let mut leaders: Vec<Vec<(f64, f64)>> = Vec::new();
-                    // 主引线：插入基点（PointB/圆点标注点）→ 文字块（用文字首行近似）。
-                    if let Some(t) = texts.first() {
+                    // 主引线（竖线）：圆点 PointA → 文字块中心 PointB（竖线长度 = composing_leader_len）。
+                    if let Some(l) = composing_leader_len {
+                        leaders.push(vec![(bx, by), (bx, by + l)]);
+                    } else if let Some(t) = texts.first() {
                         leaders.push(vec![(bx, by), (t.x, t.y)]);
                     }
                     // N 条横向引线：每条从文字行左端沿基线向右延伸 GetTextBaseLen。
