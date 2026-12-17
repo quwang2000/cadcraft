@@ -972,8 +972,8 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
             None
         };
         // 索引图名/索引指针（TCH_DRAWINGINDEX/TCH_INDEXPOINTER）圆圈几何：圆心 = 插入基点
-        // （extract_position_v9），直径 = tail[7]（图纸单位）×pscale 成 mm。
-        // 直径=tail[7] 是假设，待真实图纸验证（天正标准≈10mm）。
+        // （extract_position_v9），直径固定 1.0 图纸单位 ×pscale 成 mm（=100mm）。
+        // Frida 实测 sys24 运行时半径 +0x188=0.5 → 直径 1.0；tail[7]=9.0 是误读，已废弃。
         let drawing_index = if matches!(e.dxf_class.as_str(), "TCH_DRAWINGINDEX" | "TCH_INDEXPOINTER") {
             craft_dwg::tianzheng::TianzhengReader::from_raw(&e.raw_data, e.handle_bits)
                 .as_mut()
@@ -983,11 +983,12 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
             None
         };
         // 做法引注（TCH_COMPOSING）引线几何：插入基点（文字位置，extract_position_v9，WCS mm）
-        // → 转折点 → 圆点标注点，是右角折线（非对角线）。两腿 = tail[8]=水平(Dist2Line)、
-        // tail[5]=垂直(DistSymbol)，×pscale 成 mm。折线朝向由 +0x178 方向向量（Point3d，
-        // GetRotationMatrix 变换）决定，dump_composing_tail 实测 tail 只有 13 个标量 double、
-        // 无 Point3d 方向三元组，main 流切分错位亦读不到，故方向默认「圆点在文字右下方」是近似：
-        // 文字 → 垂直向下(DistSymbol) → 水平向右(Dist2Line) → 圆点，需 Frida 读 +0x178 才能精确。
+        // → 转折点 → 圆点标注点，是右角折线（非对角线）。两腿 = tail[5]=水平腿、tail[8]=垂直腿
+        // （Frida 实测 sys24 运行时字段 +0x1a0=水平腿、+0x1b8=垂直腿），×pscale 成 mm。折线朝向由
+        // +0x178 方向向量（Point3d，GetRotationMatrix 变换）决定，dump_composing_tail 实测 tail
+        // 只有 13 个标量 double、无 Point3d 方向三元组，main 流切分错位亦读不到，故方向默认
+        // 「圆点在文字右下方」是近似：文字 → 垂直向下(垂直腿) → 水平向右(水平腿) → 圆点，需 Frida
+        // 读 +0x178 才能精确。
         let composing_leaders = if e.dxf_class == "TCH_COMPOSING" {
             let base = craft_dwg::tianzheng::extract_position_v9(&e.raw_data)
                 .map(|(x, y, _)| (x, y));
