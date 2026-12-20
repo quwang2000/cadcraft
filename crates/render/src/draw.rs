@@ -333,8 +333,10 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                     // 方向由 flag bit1 决定（0=朝左、1=朝右）。
                     let edge_y = vy + sy * w;
                     if baseline > 0.0 {
-                        let dir = if (flag & 2) == 0 { 1.0 } else { -1.0 };
-                        stroke(b, &[Vec2::new(vx - dir * baseline, edge_y), Vec2::new(vx + dir * w, edge_y)]);
+                        // 基线从斜边右端（文字侧）向右延伸 baseline（文字宽度），文字在基线末端
+                        // （io 层已把文字位置偏移到 (vx + w + baseline, edge_y)）。旧代码
+                        // `vx - dir*baseline → vx + dir*w` 方向反（把文字当在左侧），起点/终点错。
+                        stroke(b, &[Vec2::new(vx + w, edge_y), Vec2::new(vx + w + baseline, edge_y)]);
                     }
                     // 引线（flag&8）：斜边（顶边）→ 转折点（沿 sy 方向 leader）→ 文字位置，L 形折线。
                     if leader > 0.0 {

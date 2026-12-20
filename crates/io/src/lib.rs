@@ -899,6 +899,14 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                 t.page_width *= e_scale;
             }
         }
+        // 做法引注（TCH_COMPOSING）序列化序是 (X,Y)，extract_position_v9 按 (Y,X) 读 → X/Y 互换，
+        // 这里在拆行前互换回 (X,Y)，否则拆行时 y 递减会沿错误的轴（Frida 实测文字块中心
+        // PointB=(X,Y)，extract_position_v9 返回 (Y,X)）。
+        if e.dxf_class == "TCH_COMPOSING" {
+            for t in &mut texts {
+                std::mem::swap(&mut t.x, &mut t.y);
+            }
+        }
         // 特殊符号替换（^1~^9 → U+E000~U+E008）+ 上下标拆分（^U上标/^L下标 → 0.5 字高
         // + 基线偏移，仅单行文字）。多行文本（TDbMText/TCH_MTEXT）保持为一个 TianzhengText，
         // 不按 \r\n 拆成逐行单行文字、也不在 io 层按页宽软换行——拆行与页宽换行是渲染层
@@ -940,23 +948,17 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
             }
         }
         let mut texts = expanded;
-        // 做法引注（TCH_COMPOSING）文字块应位于圆点上方（上端）：圆点 PointA = 插入基点
-        // （extract_position_v9 读的就是圆点本身），文字块 PointB 在圆点上方，竖线（主引线）
-        // = 圆点 → 文字块中心。竖线长度 = PointB.Y − PointA.Y 是运行时字段（相对
-        // ExplodeOrDraw2d this 的 +0x180/+0x188，静态 tail 读不到），用「文字块高度」近似。
-        // 文字块垂直居中于竖线上端，故首行再上移 (n−1)·step/2（step = 字高+行距，均已是 mm）。
-        let composing_leader_len = if e.dxf_class == "TCH_COMPOSING" && !texts.is_empty() {
+        // 做法引注（TCH_COMPOSING）：Frida 实测内存 Point3d 序 (X,Y,Z)，圆点 PointA 在下方、
+        // 文字块中心 PointB 在上方，主引线 = 竖线 PointA→PointB。extract_position_v9 读的是
+        // PointB（文字块中心），但做法引注序列化序是 (X,Y)（非标高的 Y,X），extract_position_v9
+        // 按 (Y,X) 读 → X/Y 互换，这里先互换回 (X,Y)。文字位置 = PointB 即文字块中心，不需要
+        // 再 shift（旧代码把 PointB 当圆点再上移 (n-1)·step/2，是上移/下移错乱的根源）。
+        let composing_block_h = if e.dxf_class == "TCH_COMPOSING" && !texts.is_empty() {
             let h = texts[0].height;
             let ls = texts[0].line_spacing;
             let step = h + ls;
             let n = texts.len() as f64;
-            let block_h = (n - 1.0) * step + h; // 文字块总高（mm）
-            let l = block_h; // 竖线长度近似
-            let shift = l + (n - 1.0) * step / 2.0; // 文字中心对齐到竖线上端
-            for t in &mut texts {
-                t.y += shift;
-            }
-            Some(l)
+            Some((n - 1.0) * step + h) // 文字块总高（mm），竖线长度近似
         } else {
             None
         };
@@ -986,6 +988,19 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         } else {
             None
         };
+        // 标高文字位置：文字在三角形右侧（named 标志「标高注释在右侧」），偏移到基线末端
+        // （斜边右端 + 基线长度）。read_tdb_text 用 extract_position_v9 读的是顶点（测量点）
+        // 不是文字位置，故这里显式偏移。逆 GetElev1DrawPt/GetWcsTextPt/GetMinTextBaseLen：
+        // 文字位置 = 顶点 + 半底宽 + 文字基线长度（GetMinTextBaseLen = tail[5]），
+        // Y = 斜边高度（顶点 ± 半底宽）。
+        if let Some((vx, vy, base, baseline, _leader, flag)) = elevation {
+            let sy = if (flag & 1) == 0 { 1.0 } else { -1.0 };
+            let edge_y = vy + sy * base;
+            for t in &mut texts {
+                t.x = vx + base + baseline;
+                t.y = edge_y;
+            }
+        }
         // 索引图名/索引指针（TCH_DRAWINGINDEX/TCH_INDEXPOINTER）圆圈几何：圆心 = 插入基点
         // （extract_position_v9），直径 = tail[4]（7.0 图纸单位，×图元比例成 mm）。radius=0 的
         // 特殊索引（TCH_INDEXPOINTER 无圆圈/引线）read_tdb_drawing_index 返回 None，跳过圆圈。
@@ -1009,20 +1024,20 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         //   旋转角不序列化（静态读不到），横向引线方向默认「向右」是近似；横向引线逐行对齐
         //   texts（文字块已上移，见 composing_leader_len 的 shift）。
         let composing_leaders = if e.dxf_class == "TCH_COMPOSING" {
+            // extract_position_v9 对做法引注读反了（序列化序 X,Y，被按 Y,X 读），互换回 (X,Y)。
             let base = craft_dwg::tianzheng::extract_position_v9(&e.raw_data)
-                .map(|(x, y, _)| (x, y));
+                .map(|(x, y, _)| (y, x));
             let text_base_len = craft_dwg::tianzheng::TianzhengReader::from_raw(&e.raw_data, e.handle_bits)
                 .as_mut()
                 .and_then(|r| r.read_tdb_symb_composing())
                 .and_then(|f| f.text_base_len);
             match base {
                 Some((bx, by)) => {
+                    // (bx, by) = 文字块中心 PointB（互换修正后）。圆点 PointA 在下方。
                     let mut leaders: Vec<Vec<(f64, f64)>> = Vec::new();
-                    // 主引线（竖线）：圆点 PointA → 文字块中心 PointB（竖线长度 = composing_leader_len）。
-                    if let Some(l) = composing_leader_len {
-                        leaders.push(vec![(bx, by), (bx, by + l)]);
-                    } else if let Some(t) = texts.first() {
-                        leaders.push(vec![(bx, by), (t.x, t.y)]);
+                    // 主引线（竖线）：圆点 PointA（下方）→ 文字块中心 PointB。竖线长度用块高近似。
+                    if let Some(l) = composing_block_h {
+                        leaders.push(vec![(bx, by - l), (bx, by)]);
                     }
                     // N 条横向引线：每条从文字行左端沿基线向右延伸 GetTextBaseLen。
                     if let Some(tbl) = text_base_len {
