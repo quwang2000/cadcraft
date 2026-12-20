@@ -823,6 +823,10 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
             // 绝对位置在插入基点，acadrust Unknown 实体不解析插入基点）。
             segments = craft_dwg::tianzheng::extract_wall_segments_v8(&e.raw_data, e.handle_bits);
         }
+        // 门窗开口（V8 真正格式）：墙上的开口符号（4 条轮廓线段，非填充），宽 tail[1]、厚度=墙厚。
+        if e.dxf_class == "TCH_OPENING" {
+            segments = craft_dwg::tianzheng::extract_opening_segments_v8(&e.raw_data, e.handle_bits);
+        }
         // TCH_SHEET 表格边框线：表位置 + 真实列宽累计（与 extract_text_v9 的表格文字布局一致，
         // 复用 tianzheng::sheet_grid）。画外框矩形 + 列/行分隔线（列分隔线 x = 列左边界累计、
         // 行分隔线 y = 行上边界）。精确分隔线位置（TDividerStyle double@+0x10）静态不可得，
@@ -871,13 +875,6 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         }
         if polys.is_empty() && e.dxf_class == "TCH_COLUMN" {
             if let Some(p) = craft_dwg::tianzheng::extract_column_poly_v8(&e.raw_data, e.handle_bits)
-            {
-                polys.push(p);
-            }
-        }
-        // 门窗开口（V8 真正格式 graphic_data 空）：矩形开口（位置 + 宽 tail[13] × 高 tail[15]）。
-        if polys.is_empty() && e.dxf_class == "TCH_OPENING" {
-            if let Some(p) = craft_dwg::tianzheng::extract_opening_poly_v8(&e.raw_data, e.handle_bits)
             {
                 polys.push(p);
             }
