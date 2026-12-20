@@ -1,4 +1,4 @@
-attached 31104
---- ready, 60s: 天正 ZOOM E 触发 dwgInFields? 或直接等 ---
-loaded, 30s...
+attached pid 9608
+hook 就绪 readString@0x7fffeff57290
+loaded。请在天正里重开大通湖触发读取。等待 120 秒...
 === done ===
