@@ -882,6 +882,15 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                 polys.push(p);
             }
         }
+        // 楼面类闭合多边形（散水/坡道/板/踏步，V8 真正格式）：main 流坐标包围盒近似矩形。
+        if polys.is_empty()
+            && matches!(e.dxf_class.as_str(), "TCH_APRON" | "TCH_ASCENT" | "TCH_SLAB" | "TCH_STEP")
+        {
+            if let Some(p) = craft_dwg::tianzheng::extract_floor_poly_v8(&e.raw_data, e.handle_bits)
+            {
+                polys.push(p);
+            }
+        }
         // 尺寸标注箭头尖端（类型 6 零长度点，报存格式）。
         let mut arrow_tips = craft_dwg::tianzheng::extract_arrow_tips(&e.graphic_data);
         // 天正文字（标注/轴号/标高等，类型 38 图元）。type 38 的 height 已是 mm，不再乘比例。
