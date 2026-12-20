@@ -859,8 +859,22 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
             }
         }
         // 天正圆（类型 2）与填充多边形（类型 9）。
-        let circles = craft_dwg::tianzheng::extract_circles(&e.graphic_data);
-        let polys = craft_dwg::tianzheng::extract_polys(&e.graphic_data);
+        let mut circles = craft_dwg::tianzheng::extract_circles(&e.graphic_data);
+        let mut polys = craft_dwg::tianzheng::extract_polys(&e.graphic_data);
+        // V8（真正格式 graphic_data 空）：轴号圆圈 + 柱子截面从 raw_data 提取。
+        if circles.is_empty() && e.dxf_class == "TCH_AXIS_LABEL" {
+            if let Some((cx, cy, cz, r)) =
+                craft_dwg::tianzheng::extract_axis_circle_v8(&e.raw_data, e.handle_bits)
+            {
+                circles.push((cx, cy, cz, r));
+            }
+        }
+        if polys.is_empty() && e.dxf_class == "TCH_COLUMN" {
+            if let Some(p) = craft_dwg::tianzheng::extract_column_poly_v8(&e.raw_data, e.handle_bits)
+            {
+                polys.push(p);
+            }
+        }
         // 尺寸标注箭头尖端（类型 6 零长度点，报存格式）。
         let mut arrow_tips = craft_dwg::tianzheng::extract_arrow_tips(&e.graphic_data);
         // 天正文字（标注/轴号/标高等，类型 38 图元）。type 38 的 height 已是 mm，不再乘比例。
