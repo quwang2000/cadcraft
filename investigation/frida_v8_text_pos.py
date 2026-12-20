@@ -16,15 +16,13 @@ except ImportError:
     sys.exit(1)
 
 OUT = r"E:\my soft\CADCraft\investigation\frida_v8_text_pos_out.txt"
-buf = io.StringIO()
+_f = open(OUT, "w", encoding="utf-8")  # 实时写文件，Ctrl+C 也不丢
 
 def log(*a):
     s = " ".join(str(x) for x in a)
-    print(s); buf.write(s + "\n")
-
-def flush():
-    with open(OUT, "w", encoding="utf-8") as f:
-        f.write(buf.getvalue())
+    print(s, flush=True)
+    _f.write(s + "\n")
+    _f.flush()  # 每条实时落盘
 
 JS = r"""
 'use strict';
@@ -137,7 +135,7 @@ def main():
     try: session.detach()
     except Exception: pass
     log("=== done ===")
-    flush()
+    _f.close()
 
 if __name__ == '__main__':
     main()
