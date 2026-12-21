@@ -777,6 +777,25 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
     };
     // STYLE 表（样式名 → 字体名 + 字高比例），用于天正文字字体映射。
     let text_styles = craft_dwg::tianzheng::read_text_styles(dwg_bytes);
+    // 收集所有墙的中心线 + 墙厚，全局展开双线 + 拐角对齐（外角延长），
+    // 避免每段墙独立展开导致拐角端点不交汇。
+    let mut wall_centerlines: Vec<(u64, (f64, f64, f64, f64, f64))> = Vec::new();
+    for e in &entities {
+        if e.dxf_class == "TCH_WALL" {
+            for c in craft_dwg::tianzheng::extract_wall_centerlines_v8(&e.raw_data, e.handle_bits) {
+                wall_centerlines.push((e.handle, c));
+            }
+        }
+    }
+    let all_cl: Vec<(f64, f64, f64, f64, f64)> =
+        wall_centerlines.iter().map(|(_, c)| *c).collect();
+    let aligned = craft_dwg::tianzheng::expand_wall_double_lines(&all_cl);
+    let mut wall_segs: std::collections::HashMap<u64, Vec<(f64, f64, f64, f64, f64, f64)>> =
+        std::collections::HashMap::new();
+    for (i, (h, _)) in wall_centerlines.iter().enumerate() {
+        wall_segs.entry(*h).or_default().push(aligned[i * 2]);
+        wall_segs.entry(*h).or_default().push(aligned[i * 2 + 1]);
+    }
     for e in entities {
         // 图元比例（出图比例 1:N 的 N）随实体而异，存每个实体 fixed_fields[1]；字高/符号/引线
         // 的「图纸单位 × 图元比例 = mm」。TDbConfig 的「当前比例」（read_dbconfig_pscale）是全局
@@ -819,9 +838,9 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
             }
         }
         if segments.is_empty() && e.dxf_class == "TCH_WALL" {
-            // V8 墙：几何在 main 流（明文 BD double，流序 Y,Z,X），坐标是相对坐标（X=0，
-            // 绝对位置在插入基点，acadrust Unknown 实体不解析插入基点）。
-            segments = craft_dwg::tianzheng::extract_wall_segments_v8(&e.raw_data, e.handle_bits);
+            // V8 墙：中心线在 main 流（明文 BD double，流序 Y,Z,X，绝对坐标 mm），
+            // 双线已由上面的 expand_wall_double_lines 全局展开 + 拐角对齐。
+            segments = wall_segs.get(&e.handle).cloned().unwrap_or_default();
         }
         // 门窗开口（V8 真正格式）：墙上的开口符号（4 条轮廓线段，非填充），宽 tail[1]、厚度=墙厚。
         if e.dxf_class == "TCH_OPENING" {
