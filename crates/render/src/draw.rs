@@ -294,10 +294,15 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                 c.tessellate(tol, &mut pts);
                 stroke(b, &pts);
             }
-            // 天正填充多边形（类型 9 图元：闭合顶点列表，柱截面/填充）。
-            for poly in &t.polys {
-                let pts: Vec<Vec2> = poly.iter().map(|(x, y, _)| Vec2::new(*x, *y)).collect();
-                let tris = fill::triangulate_evenodd(&[pts]);
+            // 天正填充多边形（类型 9 图元：闭合顶点列表，柱截面/填充/散水环）。
+            // 同一实体的多个环（散水的外环+内环）一起 evenodd 填充，得到环形而非实心块。
+            let loops: Vec<Vec<Vec2>> = t
+                .polys
+                .iter()
+                .map(|poly| poly.iter().map(|(x, y, _)| Vec2::new(*x, *y)).collect())
+                .collect();
+            if !loops.is_empty() {
+                let tris = fill::triangulate_evenodd(&loops);
                 b.tris(ctx, rgb, &tris);
             }
             // 尺寸/引线箭头：天正建筑标记 = 45° 斜线。arrow_tips 已是「尺寸线端点」坐标，

@@ -902,9 +902,9 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         if polys.is_empty()
             && matches!(e.dxf_class.as_str(), "TCH_APRON" | "TCH_ASCENT" | "TCH_SLAB" | "TCH_STEP")
         {
-            if let Some(p) = craft_dwg::tianzheng::extract_floor_poly_v8(&e.raw_data, e.handle_bits)
+            if let Some(ps) = craft_dwg::tianzheng::extract_floor_poly_v8(&e.raw_data, e.handle_bits)
             {
-                polys.push(p);
+                polys.extend(ps);
             }
         }
         // 尺寸标注箭头尖端（类型 6 零长度点，报存格式）。
