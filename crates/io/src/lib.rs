@@ -348,14 +348,18 @@ fn set_tianzheng_segments(d: &mut Drawing, handle: cadcraft_doc::Handle, new_seg
     else {
         return false;
     };
+    let mut synced = false;
     d.model.modify(handle, |entity| {
         if let EntityKind::Tianzheng(t) = &mut entity.kind {
-            t.segments = new_segments;
-            t.graphic_data = Some(new_graphics.clone());
-            sync_tianzheng_graphics(&mut t.tags, &new_graphics);
+            // 先同步 tags，失败则不更新 geometry（避免内存 segments 与 DXF 保存 tags 不一致）
+            if sync_tianzheng_graphics(&mut t.tags, &new_graphics) {
+                t.segments = new_segments;
+                t.graphic_data = Some(new_graphics);
+                synced = true;
+            }
         }
     });
-    true
+    synced
 }
 
 /// 保存前把 grips 拖拽等运行时改动的 `segments` 同步回 `graphic_data` + `tags`（落盘走 tags）。
