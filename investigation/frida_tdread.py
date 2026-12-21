@@ -32,16 +32,22 @@ else {
     const base = m.base;
     send({type:'i', msg:'base=' + base.toString(16)});
 
-    // 用符号枚举动态找 TDRead* 函数（TgDataEncrypt 有导出符号）
-    const find = (re) => { const e = m.enumerateExports().find(s => re.test(s.name)); return e ? e.address : null; };
+    // 用符号枚举动态找 TDRead* 函数（TgDataEncrypt 有导出符号）。
+    // 用 includes 子串匹配，避免 mangled 名里 @@@ / ? 的正则特殊字符坑。
+    const syms = m.enumerateExports();
+    const findByName = (kw) => {
+        const e = syms.find(s => s.name.includes('TDReadItem@TgDataEncrypt') && s.name.includes(kw));
+        return e ? e.address : null;
+    };
+    const find = (re) => { const e = syms.find(s => re.test(s.name)); return e ? e.address : null; };
     const TDR = {
         'TDReadDouble':        find(/TDReadDouble@TgDataEncrypt/),
-        'TDReadItem(byte)':    find(/TDReadItem@TgDataEncrypt.*PEAE@Z/),
-        'TDReadItem(ushort)':  find(/TDReadItem@TgDataEncrypt.*PEAG@Z/),
-        'TDReadItem(Point3d)': find(/TDReadItem@TgDataEncrypt.*PEAVAcGePoint3d@Z/),
-        'TDReadItem(Point2d)': find(/TDReadItem@TgDataEncrypt.*PEAVAcGePoint2d@Z/),
-        'TDReadItem(Vector3d)':find(/TDReadItem@TgDataEncrypt.*PEAVAcGeVector3d@Z/),
-        'TDReadItem(SoftPtr)': find(/TDReadItem@TgDataEncrypt.*PEAVAcDbSoftPointerId@Z/),
+        'TDReadItem(byte)':    findByName('PEAE@'),
+        'TDReadItem(ushort)':  findByName('PEAG@'),
+        'TDReadItem(Point3d)': findByName('AcGePoint3d'),
+        'TDReadItem(Point2d)': findByName('AcGePoint2d'),
+        'TDReadItem(Vector3d)':findByName('AcGeVector3d'),
+        'TDReadItem(SoftPtr)': findByName('AcDbSoftPointerId'),
         'TDReadHardPtr':       find(/TDReadHardPointerId@TgDataEncrypt/),
         'TDReadInt32':         find(/TDReadInt32@TgDataEncrypt/),
         'TDReadBool':          find(/TDReadBool@TgDataEncrypt/),
