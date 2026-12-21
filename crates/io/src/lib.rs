@@ -894,13 +894,20 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                 polys.push(p);
             }
         }
-        // 楼面类轮廓线（散水/坡道/板/踏步，V8 真正格式）：散水=内边缘+外边缘两条矩形环，
-        // 渲染成轮廓线（segments）不填充。
-        if matches!(e.dxf_class.as_str(), "TCH_APRON" | "TCH_ASCENT" | "TCH_SLAB" | "TCH_STEP") {
+        // 楼面类轮廓线（散水/坡道/板/踏步，V8 真正格式）：散水/板=内边缘+外边缘两条矩形环，
+        // 台阶/坡道=参数化矩形（踏步数/坡道长度等），渲染成轮廓线（segments）不填充。
+        if matches!(e.dxf_class.as_str(), "TCH_APRON" | "TCH_SLAB") {
             if let Some(ss) = craft_dwg::tianzheng::extract_floor_poly_v8(&e.raw_data, e.handle_bits)
             {
                 segments.extend(ss);
             }
+        }
+        if matches!(e.dxf_class.as_str(), "TCH_STEP" | "TCH_ASCENT") {
+            segments.extend(craft_dwg::tianzheng::extract_step_ascent_v8(
+                &e.raw_data,
+                e.handle_bits,
+                &e.dxf_class,
+            ));
         }
         // 尺寸标注箭头尖端（类型 6 零长度点，报存格式）。
         let mut arrow_tips = craft_dwg::tianzheng::extract_arrow_tips(&e.graphic_data);
