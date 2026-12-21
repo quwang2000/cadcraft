@@ -779,7 +779,7 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
     let text_styles = craft_dwg::tianzheng::read_text_styles(dwg_bytes);
     // 收集所有墙的中心线 + 墙厚，全局展开双线 + 拐角对齐（外角延长），
     // 避免每段墙独立展开导致拐角端点不交汇。
-    let mut wall_centerlines: Vec<(u64, (f64, f64, f64, f64, f64))> = Vec::new();
+    let mut wall_centerlines: Vec<(u64, (f64, f64, f64, f64, f64, f64))> = Vec::new();
     for e in &entities {
         if e.dxf_class == "TCH_WALL" {
             for c in craft_dwg::tianzheng::extract_wall_centerlines_v8(&e.raw_data, e.handle_bits) {
@@ -787,7 +787,7 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
             }
         }
     }
-    let all_cl: Vec<(f64, f64, f64, f64, f64)> =
+    let all_cl: Vec<(f64, f64, f64, f64, f64, f64)> =
         wall_centerlines.iter().map(|(_, c)| *c).collect();
     let aligned = craft_dwg::tianzheng::expand_wall_double_lines(&all_cl);
     let mut wall_segs: std::collections::HashMap<u64, Vec<(f64, f64, f64, f64, f64, f64)>> =
