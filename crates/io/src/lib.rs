@@ -884,13 +884,9 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         // 天正圆（类型 2）与填充多边形（类型 9）。
         let mut circles = craft_dwg::tianzheng::extract_circles(&e.graphic_data);
         let mut polys = craft_dwg::tianzheng::extract_polys(&e.graphic_data);
-        // V8（真正格式 graphic_data 空）：轴号圆圈 + 柱子截面从 raw_data 提取。
+        // V8（真正格式 graphic_data 空）：轴号组圆圈（N 个）+ 柱子截面从 raw_data 提取。
         if circles.is_empty() && e.dxf_class == "TCH_AXIS_LABEL" {
-            if let Some((cx, cy, cz, r)) =
-                craft_dwg::tianzheng::extract_axis_circle_v8(&e.raw_data, e.handle_bits)
-            {
-                circles.push((cx, cy, cz, r));
-            }
+            circles.extend(craft_dwg::tianzheng::extract_axis_circles_v8(&e.raw_data, e.handle_bits));
         }
         if polys.is_empty() && e.dxf_class == "TCH_COLUMN" {
             if let Some(p) = craft_dwg::tianzheng::extract_column_poly_v8(&e.raw_data, e.handle_bits)
