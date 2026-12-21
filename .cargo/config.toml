@@ -1,5 +1,6 @@
 [alias]
 xtask = "run --package xtask --"
 
+# 走 git CLI 而非 cargo 内置 libgit2（github 被墙时用 gh-proxy.org 代理）。
 [net]
 git-fetch-with-cli = true

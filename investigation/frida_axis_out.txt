@@ -1,0 +1,45 @@
+attached pid 9608
+INFO  kern=c:\tangent\tarcht30v1\sys24x64\tch_kernal.arx
+INFO  Axis 相关符号数=233
+  SYM ??0TAxisInfo@@QEAA@$$QEAU0@@Z = 11478f0
+  SYM ??0TAxisInfo@@QEAA@AEBU0@@Z = 11478f0
+  SYM ??0TAxisInfo@@QEAA@XZ = 1147950
+  SYM ??0TCommandSupportBlockRefForAXIS@@QEAA@XZ = 11a9560
+  SYM ??0TCommandSupportBlockReferenceForAXIS@@QEAA@AEBV0@@Z = 1147d60
+  SYM ??0TCommandSupportBlockReferenceForAXIS@@QEAA@XZ = 11a9600
+  SYM ??0TDbAxisLabelSet@@QEAA@XZ = 13119c0
+  SYM ??0XAxisDimSet@@QEAA@PEAVTGGeCurveSegment@@@Z = 114cb70
+  SYM ??0XAxisDimSet@@QEAA@XZ = 114cbb0
+  SYM ??0XAxisNoParser@@QEAA@$$QEAV0@@Z = 114cbe0
+  SYM ??0XAxisNoParser@@QEAA@AEBV0@@Z = 114cbe0
+  SYM ??0XAxisNoParser@@QEAA@PEB_WH@Z = 10f38d0
+  SYM ??0XAxisPickSet@@QEAA@AEBV0@@Z = 114cc10
+  SYM ??0XAxisPickSet@@QEAA@AEBVTEntitySet@@H@Z = 1311ac0
+  SYM ??0XAxisPickSet@@QEAA@H@Z = 114cc50
+  SYM ??1TAxisInfo@@QEAA@XZ = 114fa70
+  SYM ??1TCommandSupportBlockRefForAXIS@@QEAA@XZ = 11a99c0
+  SYM ??1TCommandSupportBlockReferenceForAXIS@@QEAA@XZ = 11a9b80
+  SYM ??1TDbAxisLabelSet@@UEAA@XZ = 114fac0
+  SYM ??1XAxisDimSet@@QEAA@XZ = 11505b0
+  SYM ??1XAxisNoParser@@QEAA@XZ = 10f3920
+  SYM ??1XAxisPickSet@@UEAA@XZ = 1311c20
+  SYM ??4TAxisInfo@@QEAAAEAU0@$$QEAU0@@Z = 11512a0
+  SYM ??4TAxisInfo@@QEAAAEAU0@AEBU0@@Z = 11512a0
+  SYM ??4TCommandSupportBlockRefForAXIS@@QEAAAEAV0@AEBV0@@Z = 10f7510
+  SYM ??4TCommandSupportBlockReferenceForAXIS@@QEAAAEAV0@AEBV0@@Z = 1151380
+  SYM ??4XAxisNoParser@@QEAAAEAV0@$$QEAV0@@Z = 11535c0
+  SYM ??4XAxisNoParser@@QEAAAEAV0@AEBV0@@Z = 11535c0
+  SYM ??4XAxisPickSet@@QEAAAEAV0@AEBV0@@Z = 11535f0
+  SYM ??_7TDbAxisLabelSet@@6BAcDbEntity@@@ = 17de380
+  SYM ??_7TDbAxisLabelSet@@6BTEntityBase@@@ = 17de928
+  SYM ??_7XAxisDimSet@@6B@ = 17c17e8
+  SYM ??_7XAxisPickSet@@6B@ = 17c17c0
+  SYM ??_UTDbAxisLabelSet@@CAPEAX_K@Z = 10f6b80
+  SYM ??_UTDbAxisLabelSet@@CAPEAX_KPEB_WH@Z = 10f6b80
+  SYM ??_VTDbAxisLabelSet@@CAXPEAX@Z = 10f57a0
+  SYM ?AddAxis@TDbAxisLabelSet@@QEAAHVTGGeCurveSegment@@HPEB_WH@Z = 1311de0
+  SYM ?AddLabel@TDbAxisLabelSet@@QEAAHVTADSGePoint3d@@HPEB_WH@Z = 1313f20
+  SYM ?AddLeaderLenOneByOne@TDbAxisLabelSet@@QEAAXHNH@Z = 13141a0
+  SYM ?AsAxisO@TDbAxisLabelSet@@IEBAPEAVAcDbBlockReference@@AEBVTDbSymbDrawingIndex@@PEB_W@Z = 1314580
+就绪。看到符号可 Ctrl+C 停。
+=== done ===

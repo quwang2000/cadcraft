@@ -1,0 +1,5 @@
+attached pid 9608
+INFO  TDbAxisLabelSet AcDbEntity vtable=28ce380
+INFO  dwgInFields(vtable+0x78)=ffffffffffffffff
+JS错误: Error: access violation accessing 0xffffffffffffffff
+=== done ===
