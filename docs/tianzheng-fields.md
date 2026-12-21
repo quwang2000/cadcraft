@@ -128,8 +128,8 @@ object_type (10bit) → AcDbEntity common data (187bit) → proxy fields (73bit)
 ### 3.7 楼面（散水/台阶/坡道/板）
 
 - **散水 TCH_APRON**：插入基点=`extract_position_v9`(elevation **-450**)，顶点=main 流 BD 三元组（流序 Y,Z,X，Z=elevation=-450），散水宽度=`tail[10]`=600mm，渲染=轮廓线（内边缘 + 向外偏移 600 的外边缘）。
-- **台阶 TCH_STEP / 坡道 TCH_ASCENT**：elevation=**0**（跟墙几何 Z=0 难区分），顶点数 N 的 readInt16 编码未定死。
-- **基类 TDbPolyCurveEnt::dwgInFields 字段序列**：readByte version → 软指针(+0x148，引用建筑轮廓) → 顶点数 N(readInt16/TDReadItem ushort) → N×(readPoint3d/TDReadItem(Point3d) + readDouble elevation)。
+- **台阶 TCH_STEP / 坡道 TCH_ASCENT**：**顶点数 N=0**（Frida 通用脚本实测 readInt16 读 0）——TDbPolyCurveEnt 实体自身**没有直接序列化的顶点数组**，几何 = 软指针(+0x148)引用建筑轮廓 + 参数（坡度/级数/宽度，tail 字段）**运行时计算**，跟散水「建筑轮廓+偏移」同类但更复杂。已标「已知根因、暂不渲染」。
+- **基类 TDbPolyCurveEnt::dwgInFields 字段序列**：readByte version → 软指针(+0x148，引用建筑轮廓) → 顶点数 N(readInt16/TDReadItem ushort，散水=4/台阶坡道=0) → N×(readPoint3d/TDReadItem(Point3d) + readDouble elevation)。
 
 ## 4. 位流编码速查
 
