@@ -132,14 +132,19 @@ else {
                 if (!inText && !inWall) return;
                 const f = a[1];
                 const bi = BI(f);
-                let byte_bi = '?', byte_bi1 = '?';
+                let byte_bi = '?', byte_bi1 = '?', byte48_bi = '?', hex48 = '?';
                 try {
                     const dp = f.add(0x38).readPointer();
                     byte_bi = dp.add(bi).readU8();
                     byte_bi1 = dp.add(bi + 1).readU8();
                 } catch(e) {}
+                try {
+                    const dp48 = f.add(0x48).readPointer();
+                    byte48_bi = dp48.add(bi).readU8();
+                    hex48 = Array.from({length:48}, (_,i) => ('0'+dp48.add(i).readU8().toString(16)).slice(-2)).join(' ');
+                } catch(e) {}
                 const bitoff = (() => { try { return f.add(0x10).readU32(); } catch(e){ return -1; } })();
-                send({type:'teb_start', kind:curKind, bi:bi, bp:BP(f), bitoff:bitoff, byte_bi:byte_bi, byte_bi1:byte_bi1});
+                send({type:'teb_start', kind:curKind, bi:bi, bp:BP(f), bitoff:bitoff, byte_bi:byte_bi, byte_bi1:byte_bi1, byte48_bi:byte48_bi, hex48:hex48});
                 inProxy = false;
                 inTEB = true;
             },
@@ -171,7 +176,7 @@ def main():
             p = msg['payload']; t = p.get('type')
             if t == 'i': log("INFO  " + p['msg'])
             elif t == 'common_end': log("[%s] COMMON_END bi %s->%s (d=%s)  bitpos %s->%s" % (p.get('kind','?'), p['bi0'], p['bi1'], p['dbi'], p['bp0'], p['bp1']))
-            elif t == 'teb_start': log("[%s] TEB_START  bi=%s bitpos=%s bitoff=%s  byte[bi]=%s byte[bi+1]=%s" % (p.get('kind','?'), p['bi'], p['bp'], p['bitoff'], p['byte_bi'], p['byte_bi1']))
+            elif t == 'teb_start': log("[%s] TEB_START  bi=%s bitpos=%s bitoff=%s  byte[bi]=%s byte[bi+1]=%s  byte48[bi]=%s\n     hex48=%s" % (p.get('kind','?'), p['bi'], p['bp'], p['bitoff'], p['byte_bi'], p['byte_bi1'], p['byte48_bi'], p['hex48']))
             elif t == 'proxy_call': log("[%s][%s] %-14s = %-22s  bi=%s bp=%s" % (p.get('kind','?'), p.get('zone','?'), p['name'], p['v'], p['bi'], p['bp']))
             elif t == 'err': log("ERROR " + p['msg'])
             elif t == 'fatal': log("FATAL " + p['msg'])
