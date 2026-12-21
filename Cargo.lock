@@ -9139,3 +9139,7 @@ dependencies = [
  "syn 3.0.10",
  "winnow",
 ]
+
+[[patch.unused]]
+name = "hayro"
+version = "0.7.1"

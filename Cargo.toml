@@ -119,6 +119,16 @@ type_complexity = "allow"
 opt-level = 2
 debug = false
 
+# rustc 编译大库在 opt-level=2 时栈溢出(STATUS_STACK_BUFFER_OVERRUN)，这几个降为 0 避栈溢出
+[profile.dev.package.acadrust]
+opt-level = 0
+[profile.dev.package.egui]
+opt-level = 0
+[profile.dev.package.epaint]
+opt-level = 0
+[profile.dev.package.craft-ui-macros]
+opt-level = 0
+
 [profile.dev]
 opt-level = 1
 debug = "line-tables-only"
@@ -133,6 +143,7 @@ debug = 0
 # (Cargo ignores dependency-local patches).
 [patch.crates-io]
 krilla = { version = "=0.8.2", path = "vendor/krilla"  }
+hayro = { version = "=0.7.1", path = "vendor/hayro"  }
 hayro-syntax = { path = "vendor/hayro-syntax"  }
 hayro-jbig2 = { path = "vendor/hayro-jbig2"  }
 hayro-interpret = { path = "vendor/hayro-interpret"  }
