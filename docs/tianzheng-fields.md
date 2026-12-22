@@ -89,9 +89,10 @@ object_type (10bit) → AcDbEntity common data (187bit) → proxy fields (73bit)
 ### 3.1 墙 TCH_WALL / TDbWall
 
 - **几何**：main 流 BD double 明文，流序 **(Y,Z,X)**，起点 bit509（扫描法定位）。起点 Point3d=+0x158(X/Y/Z)，终点=+0x170。
-- **墙厚** = `tail[12]`（250/120mm，左右墙皮间距；COM 侧 LeftWidth+RightWidth=TotalWidth 印证）。
+- **定位核对（V8 main 流，大通湖 59E，version=13/field_version=20）**：起点 (58871.11,28718.47) → 终点 (62521.11,28718.47)，与 Frida 运行时 +0x158/+0x160 一致。
+- **左右宽（独立两个值）**：左宽 = `tail[3]`（如 -10，负数=向相反方向偏移）、右宽 = `tail[4]`（如 250）；**墙厚 = 左宽+右宽 = 240**；`tail[12]` 不是墙厚（用户澄清：左墙线从轴线向左偏移、右墙线向右偏移，没有「墙厚/2」概念；COM 侧 LeftWidth+RightWidth=TotalWidth 印证）。双线 = 轴线 ± n×左宽 / 轴线 ∓ n×右宽（n=走向左侧法向量=(-d.y,d.x)，起点终点互换时左右自动反）。
 - **墙高** = `tail[5]`（3000mm）。
-- **渲染**：中心线 ± 法向量×半厚 成双线，拐角处外角延长到交点（`expand_wall_double_lines`）。
+- **渲染**：中心线两侧按左右宽展开成双线，拐角处外角延长到交点（`expand_wall_double_lines`）；左墙皮 y=28708.47 非错位。
 
 ### 3.2 门窗 TCH_OPENING / TDbOpening
 
@@ -133,15 +134,23 @@ object_type (10bit) → AcDbEntity common data (187bit) → proxy fields (73bit)
 - **台阶/坡道几何公式**（用户提示）：门宽 + 超出宽 + 坡道长度 + 平台宽 + 台阶基数 → 位置 `extract_position_v9` + 方向旋转的矩形。
 - **基类 TDbPolyCurveEnt::dwgInFields 字段序列**：readByte version → 软指针(+0x148，引用建筑轮廓) → 顶点数 N(readInt16/TDReadItem ushort，散水=4/台阶坡道=0) → N×(readPoint3d/TDReadItem(Point3d) + readDouble elevation)。
 
+### 3.8 B 流映射（main+text 双流，2026-12-22 收尾）
+
+- **旧结论「重组流 vs raw_data 布局不一致」是误判**：frida `bp(+0x1b8)` 就是 **raw_data 绝对 bit**，没有「重组流」。
+- **text 流（字符串）**：起点 **`start_pos = 777`**（raw_data bit 777，所有实体相同）。字符串格式 = `[BS 字符数][N×UTF-16]`（`read_variable_text`，底层同 `parse_text_strings`）。大通湖墙 59E/5A5/5A6 逐串 raw_bit 与 frida bp 吻合：777→1395→1533→2247→2897→3003→3109→3215(TDBXDATAMAP)→3609(T20b2)→3699(T20b3)→3789(T20d12)→3985(T20d7)→4075(T20s1)→4117(A级)→4223(T20s14)→4249(砖)→4339(T20s4)。
+- **main 流（numeric）**：全为可变长 bit 打包——`readInt32(0x108)` = **BL**（2bit 头 `00`=后跟 4 字节 raw long / `01`=后跟 1 字节 / `10`=0）；`readDouble(0x188)` = **BD**（2bit 头 `00`=后跟 8 字节 raw double / `01`=1.0 / `10`=0.0）。实测图元比例 100.0 在 main 流 **bit201 和 bit277**（BD `00`+8 字节 raw double，非字节对齐——字节对齐扫描因此落空）。
+- **双游标**：`bi(+0x40)` 字节游标 → main 流（version@bit149、field_version@bit157、fixed_double1/2、软指针、字段容器 numeric 值）；`bp(+0x1b8)` 位游标 → text 流（起点 raw_data bit 777）。映射公式：字符串 raw_data bit = `777 + text_bit_offset`。
+- **探针**：craft-libs-fork `crates/dwg/examples/dump_bmap.rs`（d80c535）、`dump_main.rs`（d80c535）、`dump_bd.rs`（5d5955e）。
+
 ## 4. 位流编码速查
 
 | 类型 | 编码 | 备注 |
 |---|---|---|
-| BD double | 变长（~66bit） | readPoint3d/readPoint2d/墙几何 |
+| BD double | 变长（~66bit）；readDouble(0x188)=BD：2bit 头 00=8 字节 raw double / 01=1.0 / 10=0.0 | readPoint3d/readPoint2d/墙几何、main 流 numeric |
 | raw double (RD) | 64bit + 字节对齐 | readDouble(0x188) |
 | raw short (RS) | 16bit | readInt16(0x148) |
-| BS (bit short) | 2bit 前缀 | 字符串 char_count |
-| BL (bit long) | 2bit 前缀 | class_id 等 |
+| BS (bit short) | 2bit 前缀 | 字符串 char_count（text 流 = [BS 字符数][N×UTF-16]，起点 raw_data bit 777） |
+| BL (bit long) | 2bit 头 00=4 字节 raw long / 01=1 字节 / 10=0（readInt32(0x108)） | class_id 等、main 流 numeric |
 | handle | form byte + counter 字节 | 软指针/硬指针 |
 
 ## 5. 关键教训
@@ -150,3 +159,4 @@ object_type (10bit) → AcDbEntity common data (187bit) → proxy fields (73bit)
 - extract_position_v9 读文字位置点碰巧对（raw_data bit183 扫到 BD 三元组），但这是暴力扫描非精确读。
 - 文字和墙在不同图框（文字 X 负区=面积标注，墙 X 正区=建筑平面），「坐标系不一致」是误判。
 - 楼面/柱顶点用 raw double 或 BD 因实体而异（柱=raw double、散水=BD 三元组流序 Y,Z,X），不能想当然。
+- B 流映射（2026-12-22 收尾）：旧「重组流 vs raw_data 布局不一致」误判——frida bp=raw_data 绝对 bit；text 流 start_pos=777；main 流 numeric 为 BL/BD 变长编码（图元比例 100.0 @bit201/277）。
