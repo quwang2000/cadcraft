@@ -39,7 +39,11 @@ fn harness(setup: impl FnOnce(&mut CadApp), render: bool) -> Harness<'static, Ca
 }
 
 fn field<'h>(h: &'h Harness<'static, CadApp>, shown: &'h str) -> egui_kittest::Node<'h> {
-    h.get(by().role(egui::accesskit::Role::TextInput).value(shown))
+    // `get` panics on two matches; the accesskit tree can keep a node from an earlier frame,
+    // so take the first node whose value is `shown`.
+    h.get_all_by_role(egui::accesskit::Role::TextInput)
+        .find(|n| n.value().as_deref() == Some(shown))
+        .expect("the field")
 }
 
 fn type_into(h: &mut Harness<'static, CadApp>, shown: &str, text: &str) {
