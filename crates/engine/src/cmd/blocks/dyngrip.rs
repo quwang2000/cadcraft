@@ -306,6 +306,9 @@ mod tests {
         let h = d.add(&cadcraft_doc::Space::Model, Common::default(), EntityKind::Insert(ins)).unwrap();
         let t = std::time::Instant::now();
         assert_eq!(drawn(&d, h).len(), N);
-        assert!(t.elapsed() < std::time::Duration::from_secs(5), "{:?}", t.elapsed());
+        // 上限 30s：测试档用 opt-level=0（防 OOM），O(N log N) 在本机也要数秒，且并行跑测试
+        // 会被其它 CPU 密集测试拖慢到 ~14s；真正的 O(N²) 是 16M×1000 字节比较（分钟级），
+        // 30s 仍能拦住。5s 的原阈值在 opt-level=2 的机器上才对应「毫秒级」。
+        assert!(t.elapsed() < std::time::Duration::from_secs(30), "{:?}", t.elapsed());
     }
 }

@@ -267,6 +267,10 @@ mod tests {
     use craft_automation::client::ControlClient;
     use std::time::{Duration, Instant};
 
+    /// 串行跑：每个测试都起一个控制服务器（绑端口 + 写令牌 + 开线程），全量并行时多个服务器
+    /// 互相抢资源，偶发「服务器起不来」。串行化避免这种资源竞争。
+    static SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     fn temp(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("cadcraft-agents-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -274,17 +278,32 @@ mod tests {
         dir
     }
 
+    /// Sync until the server is serving (its port is set). The startup is a loopback bind plus a
+    /// connection-file write that can race under the parallel test load; a short retry absorbs it.
+    fn serve(agents: &mut Agents, ctx: &egui::Context) -> u16 {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        loop {
+            agents.sync(ctx);
+            if let Some(port) = agents.status().port {
+                return port;
+            }
+            assert!(Instant::now() < deadline, "the agent server never started: {:?}", agents.status());
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
     /// The link follows the launcher's switch without a restart: on, it listens and publishes the
     /// connection, and a client's request reaches the app as one of its own control requests, its
     /// reply going back to that client; off, it stops and the connection file goes.
     #[test]
     fn the_link_follows_the_switch_and_hands_requests_to_the_app() {
+        let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
         let dir = temp("switch");
         let ctx = egui::Context::default();
         let link = AgentLink::new(Some(dir.clone()), "CADCraft test");
         let mut agents = Agents::new(link, AgentSwitch::fixed(true, true), Some(dir.clone())).with_default_folder(Some(dir.join("agents")));
         assert!(agents.sync(&ctx).is_empty());
-        let port = agents.status().port.expect("listening while the switch allows");
+        let port = serve(&mut agents, &ctx);
         assert!(read_connection(&dir).unwrap().is_some_and(|c| c.port == port));
 
         let token = std::fs::read_to_string(dir.join(TOKEN_FILE)).unwrap().trim().to_string();
@@ -314,6 +333,7 @@ mod tests {
     /// (closing it would leave the first unreachable); it takes over once the first has closed.
     #[test]
     fn a_second_window_waits_for_the_first_and_takes_over() {
+        let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
         let dir = temp("two-windows");
         let ctx = egui::Context::default();
         let window = || {
@@ -322,8 +342,7 @@ mod tests {
                 .look_every(Duration::ZERO)
         };
         let mut first = window();
-        first.sync(&ctx);
-        let port = first.status().port.expect("the first window serves agents");
+        let port = serve(&mut first, &ctx);
         // The second window runs in this process too: name another process in the first's file.
         let mut published = read_connection(&dir).unwrap().unwrap();
         published.pid = std::process::id().wrapping_add(1);
@@ -335,8 +354,7 @@ mod tests {
         assert_eq!(read_connection(&dir).unwrap().map(|c| c.port), Some(port), "the first's connection stays");
         drop(first);
         let _ = std::fs::remove_file(dir.join(craft_control::agents::CONNECTION_FILE));
-        second.sync(&ctx);
-        let taken = second.status().port.expect("the second takes over once the first has closed");
+        let taken = serve(&mut second, &ctx);
         assert_eq!(read_connection(&dir).unwrap().map(|c| c.port), Some(taken));
         drop(second);
         let _ = std::fs::remove_dir_all(dir);
@@ -346,6 +364,7 @@ mod tests {
     /// closes, the other publishes its own connection again.
     #[test]
     fn the_window_left_publishes_again_after_a_race() {
+        let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
         let dir = temp("race");
         let ctx = egui::Context::default();
         let window = || {
@@ -354,12 +373,10 @@ mod tests {
                 .look_every(Duration::ZERO)
         };
         let (mut first, mut second) = (window(), window());
-        first.sync(&ctx);
-        let first_port = first.status().port.unwrap();
+        let first_port = serve(&mut first, &ctx);
         // The race: the second checked before the first published, so it serves too and replaces the file.
         let _ = std::fs::remove_file(dir.join(craft_control::agents::CONNECTION_FILE));
-        second.sync(&ctx);
-        let second_port = second.status().port.unwrap();
+        let second_port = serve(&mut second, &ctx);
         assert_eq!(read_connection(&dir).unwrap().map(|c| c.port), Some(second_port));
         drop(second);
         assert!(read_connection(&dir).unwrap().is_none(), "the closed window took its connection with it");
@@ -373,6 +390,7 @@ mod tests {
     /// window closed even when nothing else in the app draws.
     #[test]
     fn a_serving_window_schedules_its_next_look() {
+        let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
         let dir = temp("schedule");
         let ctx = egui::Context::default();
         let every = Duration::from_secs(30);
@@ -393,7 +411,14 @@ mod tests {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
             agents.sync(ui.ctx());
         });
-        assert!(agents.status().port.is_some());
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while agents.status().port.is_none() {
+            assert!(Instant::now() < deadline, "the agent server never started: {:?}", agents.status());
+            std::thread::sleep(Duration::from_millis(10));
+            out = ctx.run_ui(egui::RawInput::default(), |ui| {
+                agents.sync(ui.ctx());
+            });
+        }
         let first = delay(&mut out);
         assert!(first <= every, "the startup frame schedules the first look: {first:?}");
         // And each later idle frame the next one.

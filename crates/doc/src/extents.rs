@@ -1002,12 +1002,21 @@ fn bounds_in<'a>(
                 b = b.union(&Bounds2::from_points(poly.iter().map(|&(x, y, _)| Vec2::new(x, y))));
             }
             for tx in &t.texts {
-                let halign = match tx.alignment {
-                    11 => crate::HAlign::Center,
-                    12 => crate::HAlign::Right,
-                    _ => crate::HAlign::Left, // 10 / 14 / 默认
+                let is_axis_label = t.class_name == "TCH_AXIS_LABEL";
+                let halign = if is_axis_label {
+                    crate::HAlign::Center
+                } else {
+                    match tx.alignment {
+                        11 => crate::HAlign::Center,
+                        12 => crate::HAlign::Right,
+                        _ => crate::HAlign::Left, // 10 / 14 / 默认
+                    }
                 };
-                let valign = if t.class_name == "TCH_SHEET" { crate::VAlign::Middle } else { crate::VAlign::Baseline };
+                let valign = if t.class_name == "TCH_SHEET" || is_axis_label {
+                    crate::VAlign::Middle
+                } else {
+                    crate::VAlign::Baseline
+                };
                 let text = crate::Text {
                     insert: crate::geom::Vec3::new(tx.x, tx.y, 0.0),
                     align_pt: Some(crate::geom::Vec3::new(tx.x, tx.y, 0.0)),

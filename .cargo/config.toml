@@ -4,3 +4,8 @@ xtask = "run --package xtask --"
 # 走 git CLI 而非 cargo 内置 libgit2（github 被墙时用 gh-proxy.org 代理）。
 [net]
 git-fetch-with-cli = true
+
+# 本机内存紧张：并行跑多个 rustc 时会被系统 OOM 杀掉（Rust 进程以
+# STATUS_STACK_BUFFER_OVERRUN 0xc0000409 退出）。
+[build]
+jobs = 1

@@ -428,14 +428,21 @@ fn entity_parts(b: &mut Builder, ctx: &Ctx, e: &Entity) {
                     //   10 = 左/基线、11 = 居中/基线、12 = 右/基线、14 = 左（默认，同 10）。
                     // 天正 10/11/12/14 的垂直对齐都是「基线」(Base) 而非顶部；水平 11=居中、12=右。
                     // Align2Base（对齐点→基线点）偏移 = (-width·{0,½,1}, 0)，垂直恒 0。
-                    let halign = match tx.alignment {
-                        11 => cadcraft_doc::HAlign::Center,
-                        12 => cadcraft_doc::HAlign::Right,
-                        _ => cadcraft_doc::HAlign::Left, // 10 / 14 / 默认
+                    // 轴号数字/字母始终居中于圆圈（圆圈内水平+垂直居中），不跟随
+                    // 对齐码 10 的左/基线下沉；其余天正文字按对齐码映射。
+                    let is_axis_label = t.class_name == "TCH_AXIS_LABEL";
+                    let halign = if is_axis_label {
+                        cadcraft_doc::HAlign::Center
+                    } else {
+                        match tx.alignment {
+                            11 => cadcraft_doc::HAlign::Center,
+                            12 => cadcraft_doc::HAlign::Right,
+                            _ => cadcraft_doc::HAlign::Left, // 10 / 14 / 默认
+                        }
                     };
-                    // 表格单元格「垂直居中」（Frida 实测 GetCellVerMode=2=kTextVertMid），
-                    // 用 Middle 对齐；其他天正文字仍是基线（Baseline）。
-                    let valign = if t.class_name == "TCH_SHEET" {
+                    // 表格单元格「垂直居中」（Frida 实测 GetCellVerMode=2=kTextVertMid）、
+                    // 轴号居中于圆圈，用 Middle 对齐；其他天正文字仍是基线（Baseline）。
+                    let valign = if t.class_name == "TCH_SHEET" || is_axis_label {
                         cadcraft_doc::VAlign::Middle
                     } else {
                         cadcraft_doc::VAlign::Baseline

@@ -33,3 +33,6 @@ __pycache__/
 /Fonts/
 /渲染输出/
 investigation/frida_common_out.txt
+
+# WorkBuddy 工作台原始记录归档（本机完整副本，不入库；脱敏摘录见 docs/workbench/）
+/workbench-records/

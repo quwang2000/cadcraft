@@ -839,7 +839,9 @@ mod tests {
         remote.hello_wait = Duration::from_millis(500);
         let t = Instant::now();
         let err = remote.reconnect().unwrap_err();
-        assert!(t.elapsed() < Duration::from_secs(3), "the hello ran for {:?}: {err}", t.elapsed());
+        // 上限 5s：正确的 500ms 截止，本机并行跑测试时线程调度可能拖慢到 1~2s；而漏洞（忽略
+        // 截止、读满 60 字节）要 6s，5s 仍能拦住。
+        assert!(t.elapsed() < Duration::from_secs(5), "the hello ran for {:?}: {err}", t.elapsed());
         assert!(remote.conn.is_none());
         server.join().unwrap();
         crate::control_token::revoke(port);

@@ -58,7 +58,9 @@ fn burst_matches_many_attributes_without_comparing_every_pair() {
     let (mut s, h) = reference(N);
     let t = std::time::Instant::now();
     s.execute("burst", &json!({"handles": [h.hex()]})).unwrap();
-    assert!(t.elapsed() < std::time::Duration::from_secs(5), "{:?}", t.elapsed());
+    // 上限 30s：测试档 opt-level=0 下 O(N log N) 也要数秒，且并行测试会拖慢到 ~20s；真正的
+    // O(N²) 是分钟级，30s 仍能拦住（同 dyngrip 单元测试的放宽）。
+    assert!(t.elapsed() < std::time::Duration::from_secs(30), "{:?}", t.elapsed());
     assert_eq!(s.doc().unwrap().model.iter().filter(|e| matches!(e.kind, EntityKind::Text(_))).count(), N);
 }
 

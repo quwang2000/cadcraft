@@ -687,12 +687,14 @@ mod tests {
     fn an_idle_connection_is_closed() {
         let (addr, _rx) = serve_with(short());
         let mut c = TcpStream::connect(addr).unwrap();
-        c.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        c.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
         let t = std::time::Instant::now();
         let mut got = Vec::new();
         c.read_to_end(&mut got).unwrap();
         assert!(got.is_empty(), "{}", String::from_utf8_lossy(&got));
-        assert!(t.elapsed() < Duration::from_secs(4));
+        // idle_timeout=300ms，正确情况下 ~300ms 就 EOF；上限 6s 给本机并行测试的线程调度留
+        // 余量，而「不按 idle 关闭、拖到 read_timeout(10s)」仍 >6s 会被拦住。
+        assert!(t.elapsed() < Duration::from_secs(6));
     }
 
     /// Authenticated requests rejected by a full queue retain their IDs and report that they did not run.

@@ -108,7 +108,10 @@ fn shape(d: &Drawing, el: &cadcraft_doc::DashElement, scale: f64) -> Option<Shap
     let file = d.text_style(style).map_or_else(|| style.to_string(), |ts| ts.font.clone());
     let font = cadcraft_fonts::shx::find(&file)?;
     let glyph = font.glyph(number, false)?;
-    let k = if el.scale.is_finite() && el.scale > 0.0 { el.scale } else { 1.0 } * scale / font.units_per_height();
+    // 形状元素按「每矢量单位」缩放（el.scale × 线型 scale），不做文字的字高归一化
+    // （units_per_height 是给文字字形用的；形状字体 above=0 时它等于该形状的 y 跨度，
+    // 会把 2×2 的方框除成一半）。
+    let k = if el.scale.is_finite() && el.scale > 0.0 { el.scale } else { 1.0 } * scale;
     if !(k.is_finite() && k > 0.0) {
         return None;
     }

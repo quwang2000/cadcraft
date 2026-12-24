@@ -55,3 +55,4 @@ grips + 属性面板从墙扩展到：柱（位置/截面）、门窗（位置/�
 ## 执行记录
 
 - 2026-12-09：建此文档。开始 M1。
+- 2026-12-22：接收 WorkBuddy 工作台记录（`docs/workbench/`，原始副本 `workbench-records/` 本机保存），并把实测踩坑沉淀到 [`docs/tianzheng-pitfalls.md`](tianzheng-pitfalls.md)；其中图框插入点偏移、渲染黑块/横线（R5/R6）列为待复验项。R7（MCP 不返回天正几何/文字）已修：`Tianzheng` 派生几何不再 `serde(skip)`，`texts`/`find_text` 加入天正文字分支并补了测试，仍待真实图纸复验。

@@ -119,22 +119,22 @@ pub struct Tianzheng {
     pub dxf_type: String,
     /// 墙的几何线段（`(x1,y1,z1,x2,y2,z2)`，建筑坐标），从 proxy graphics 类型 6 图元提取；
     /// 非墙实体或 binary 格式（几何在加密固定字段）为空。
-    #[serde(default, skip)]
+    #[serde(default)]
     pub segments: Vec<(f64, f64, f64, f64, f64, f64)>,
     /// 原始 proxy graphics 字节（几何回写用；几何不在 graphics 里时为 None）。
     #[serde(default, skip)]
     pub graphic_data: Option<Vec<u8>>,
     /// 天正文字（标注/轴号/标高等，从 proxy graphics 类型 38 图元提取）。
-    #[serde(default, skip)]
+    #[serde(default)]
     pub texts: Vec<TianzhengText>,
     /// 天正圆（类型 2 图元）：`(x, y, z, radius)`，圆心 + 半径。
-    #[serde(default, skip)]
+    #[serde(default)]
     pub circles: Vec<(f64, f64, f64, f64)>,
     /// 天正填充多边形（类型 9 图元）：每个是闭合顶点列表。
-    #[serde(default, skip)]
+    #[serde(default)]
     pub polys: Vec<Vec<(f64, f64, f64)>>,
     /// 尺寸标注箭头尖端（类型 6 零长度点）：`(x, y, dx, dy)`，尖端 + 归一化方向。
-    #[serde(default, skip)]
+    #[serde(default)]
     pub arrow_tips: Vec<(f64, f64, f64, f64)>,
     /// 标高符号（TCH_ELEVATION）几何：`(顶点x, 顶点y, 三角形半底宽W, 基线延伸, 引线长度, 标志)`。
     /// 顶点是测量点/直角顶点（WCS mm）；W/基线/引线是「图纸单位」，io 层已 × pscale 成 mm。真实几何
@@ -143,13 +143,13 @@ pub struct Tianzheng {
     /// 基线延伸（GetBaseLen = [this+0x1b0]×图元比例 = 7.0×图元比例）是基线延伸，非三角形斜边；
     /// 0 表示无基线；引线 -1000×pscale 表示无引线；标志 = tail[4]（bit0=上/下、bit1=朝左/右、
     /// bit2=HasBaseLine、bit3=HasLeader）。顶点 Y 未序列化（1.0 兜底）。非标高实体为 None。
-    #[serde(default, skip)]
+    #[serde(default)]
     pub elevation: Option<(f64, f64, f64, f64, f64, u8)>,
     /// 索引图名/索引指针（TCH_DRAWINGINDEX/TCH_INDEXPOINTER）圆圈几何：
     /// `(圆心x, 圆心y, 直径mm, 有引线)`。圆心 = 插入基点（WCS mm）；直径 = tail[4] 图纸单位
     /// × pscale，io 层已乘成 mm。引线布尔逆 `ExplodeOrDraw2d@TDbSymbDrawingIndex` 的样式门控
     /// （XData "T20d27"，运行时字段不序列化），静态一律 false。非索引图名为 None。
-    #[serde(default, skip)]
+    #[serde(default)]
     pub drawing_index: Option<(f64, f64, f64, bool)>,
     /// 做法引注（TCH_COMPOSING）引线几何：每条折线是点列表（绝对坐标 mm）。逆
     /// ExplodeOrDraw2d@TDbSymbComposing(0x1c348030)：
@@ -159,13 +159,13 @@ pub struct Tianzheng {
     ///     长度 = GetTextBaseLen（tail[5]=运行时字段 +0x1a0，图纸单位）×pscale 成 mm，方向沿
     ///     文字基线（旋转角，默认 0=向右）。⚠️ tail[8]（+0x1b8）是 GetPageWidth 字段、非引线腿。
     ///   旋转角不序列化（静态读不到），横向引线方向默认「向右」是近似。非做法引注为空。
-    #[serde(default, skip)]
+    #[serde(default)]
     pub composing_leaders: Vec<Vec<(f64, f64)>>,
     /// 尺寸标注（TCH_DIMENSION2）几何：尺寸线 + 尺寸界线线段，`(x1,y1,x2,y2)`，WCS mm。
     /// 逆 `GetDimCurve@TDbDimension2`：尺寸线 = 位置点沿垂直方向偏移 (dist2dimline×scale)
     /// 后沿方向角延伸 Σ段值（两箭头端点连线）；尺寸界线 = 各测量点（位置点 + Σ段×方向）
     /// 垂直延伸到尺寸线。段值已含图元比例（mm），直接渲染。非尺寸实体为空。
-    #[serde(default, skip)]
+    #[serde(default)]
     pub dimension2: Vec<(f64, f64, f64, f64)>,
 }
 

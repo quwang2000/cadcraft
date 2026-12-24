@@ -24,6 +24,8 @@ pub mod plotter;
 pub mod printers;
 /// Raster image files (PNG, JPEG, BMP, TIFF) decoded to pixels.
 pub mod raster;
+/// 天正轴号组（TCH_AXIS_LABEL）布局。
+mod tianzheng_axis;
 /// Open → save → reopen comparison and the real-file corpus harness (gaps FF1, FF5).
 pub mod roundtrip;
 pub mod svg;
@@ -327,7 +329,12 @@ fn sync_tianzheng_graphics(tags: &mut Vec<RawTag>, new_graphics: &[u8]) -> bool 
         i += 1;
     }
     if !replaced {
-        return false;
+        // 没有 graphics 组（最小实体只有 segments+graphic_data、无 proxy tags）：追加一个新组，
+        // 让 set_thickness 等纯几何操作也能落盘。
+        out.push(RawTag { code: 160, value: new_graphics.len().to_string() });
+        for c in new_graphics.chunks(127) {
+            out.push(RawTag { code: 310, value: hex_encode(c) });
+        }
     }
     *tags = out;
     true
@@ -805,6 +812,12 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         // 的「图纸单位 × 图元比例 = mm」。TDbConfig 的「当前比例」（read_dbconfig_pscale）是全局
         // 默认值（常为 100），与本实体无关——用它会把 1:50 的标高/索引图名/做法引注放大一倍。
         let e_scale = craft_dwg::tianzheng::read_entity_scale(&e.raw_data, e.handle_bits);
+        // 轴号组：圆圈与标签共用同一套基于轴线起终点法线的布局。
+        let axis_layout = if e.dxf_class == "TCH_AXIS_LABEL" {
+            tianzheng_axis::layout(&e.raw_data, e.handle_bits, e_scale)
+        } else {
+            None
+        };
         // 字体映射：实体类名 → 样式名（tail[0] 样式ID 是悬空 handle，保存时被重编号，改用类名语义）。
         let style_name = craft_dwg::tianzheng::tianzheng_style_name(&e.dxf_class);
         let style_font = text_styles
@@ -888,9 +901,15 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
         // 天正圆（类型 2）与填充多边形（类型 9）。
         let mut circles = craft_dwg::tianzheng::extract_circles(&e.graphic_data);
         let mut polys = craft_dwg::tianzheng::extract_polys(&e.graphic_data);
-        // V8（真正格式 graphic_data 空）：轴号组圆圈（N 个）+ 柱子截面从 raw_data 提取。
-        if circles.is_empty() && e.dxf_class == "TCH_AXIS_LABEL" {
-            circles.extend(craft_dwg::tianzheng::extract_axis_circles_v8(&e.raw_data, e.handle_bits));
+        // V8（真正格式 graphic_data 空）：轴号组圆圈（每条轴线两侧的轴号）+ 引线，
+        // 圆心/引线端点按 GetLabelCenter / GetLeaderLen 逆算（圆圈在轴线延长线上）。
+        if e.dxf_class == "TCH_AXIS_LABEL" {
+            if let Some(layout) = &axis_layout {
+                circles = layout.circles.clone();
+                segments.extend(layout.leaders.iter().copied());
+            } else if circles.is_empty() {
+                circles.extend(craft_dwg::tianzheng::extract_axis_circles_v8(&e.raw_data, e.handle_bits));
+            }
         }
         if polys.is_empty() && e.dxf_class == "TCH_COLUMN" {
             if let Some(p) = craft_dwg::tianzheng::extract_column_poly_v8(&e.raw_data, e.handle_bits)
@@ -949,6 +968,27 @@ fn attach_tianzheng(d: &mut Drawing, dwg_bytes: &[u8]) {
                 t.height *= e_scale;
                 t.line_spacing *= e_scale;
                 t.page_width *= e_scale;
+            }
+        }
+        // 轴号标签：文字与圆圈共用同一布局（两端各一份、居中于圆心，字高=圆圈半径）。
+        if !from_type38 && e.dxf_class == "TCH_AXIS_LABEL" {
+            if let Some(layout) = &axis_layout {
+                texts = layout
+                    .texts
+                    .iter()
+                    .map(|t| cadcraft_doc::TianzhengText {
+                        x: t.x,
+                        y: t.y,
+                        text: t.text.clone(),
+                        height: t.height,
+                        width_factor: 1.0,
+                        rotation: 0.0,
+                        alignment: 11,
+                        line_spacing: 0.0,
+                        page_width: 0.0,
+                        font: style_font.clone(),
+                    })
+                    .collect();
             }
         }
         // 做法引注（TCH_COMPOSING）序列化序是 (X,Y)，extract_position_v9 按 (Y,X) 读 → X/Y 互换，

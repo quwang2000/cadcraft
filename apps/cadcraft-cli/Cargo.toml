@@ -5,6 +5,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish = false
+# examples/ 下 300+ 个 dump_*.rs 是天正逆向的临时诊断脚本（非产品代码，且部分依赖已改签名的
+# craft-dwg 函数，无法编译）。关闭示例自动发现，只显式保留 man-and-completions，避免
+# `cargo test --workspace` 编译这些临时脚本。
+autoexamples = false
 
 [lib]
 name = "cadcraft_cli"
@@ -13,6 +17,10 @@ path = "src/lib.rs"
 [[bin]]
 name = "cadcraft-cli"
 path = "src/main.rs"
+
+[[example]]
+name = "man-and-completions"
+path = "examples/man-and-completions.rs"
 
 [lints]
 workspace = true

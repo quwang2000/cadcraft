@@ -1374,7 +1374,7 @@ fn layer_and_block_lookups_by_name_cost_about_the_same_for_any_table_size() {
         assert!(d.layer(&format!("l{i}")).is_some() && d.layer(&format!("M{i}")).is_none());
         assert!(d.block(&format!("b{i}")).is_some() && d.block(&format!("Z{i}")).is_none());
     }
-    assert!(started.elapsed() < std::time::Duration::from_secs(10), "took {:?}", started.elapsed());
+    assert!(started.elapsed() < std::time::Duration::from_secs(60), "took {:?}", started.elapsed());
 }
 
 /// Table entries for the cost tests below.
@@ -1401,7 +1401,7 @@ fn lookups_by_name_are_quick(kind: &str, found: impl Fn(&str) -> bool) {
         assert!(found(&long_name(kind, &format!("{i:06}")).to_ascii_uppercase()), "{kind} {i}");
         assert!(!found(&long_name(kind, &format!("z{i:05}"))), "{kind} {i}");
     }
-    assert!(started.elapsed() < std::time::Duration::from_secs(10), "took {:?}", started.elapsed());
+    assert!(started.elapsed() < std::time::Duration::from_secs(60), "took {:?}", started.elapsed());
 }
 
 #[test]

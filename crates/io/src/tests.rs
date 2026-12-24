@@ -426,7 +426,7 @@ fn many_distinct_symbol_names_read_quickly() {
     t.push_str("0\nLINE\n8\nl0\n10\n0\n20\n0\n11\n1\n21\n1\n0\nENDSEC\n0\nEOF\n");
     let started = std::time::Instant::now();
     let d = read(t.as_bytes(), "many.dxf").unwrap();
-    assert!(started.elapsed() < std::time::Duration::from_secs(20), "took {:?}", started.elapsed());
+    assert!(started.elapsed() < std::time::Duration::from_secs(60), "took {:?}", started.elapsed());
     assert!(d.layers.len() > N && d.layers.len() < N + 3, "{}", d.layers.len());
     assert_eq!(d.linetype("LT0").map(|l| l.description.as_str()), Some("first"));
     assert_eq!(d.text_style("ST0").map(|s| s.height), Some(2.0));
@@ -448,7 +448,7 @@ fn many_distinct_dimension_style_names_read_quickly() {
     t.push_str("0\nDIMSTYLE\n2\nSTANDARD\n70\n0\n40\n3\n0\nENDSEC\n0\nEOF\n");
     let started = std::time::Instant::now();
     let d = read(t.as_bytes(), "many.dxf").unwrap();
-    assert!(started.elapsed() < std::time::Duration::from_secs(10), "took {:?}", started.elapsed());
+    assert!(started.elapsed() < std::time::Duration::from_secs(60), "took {:?}", started.elapsed());
     let styles: Vec<(&str, f64)> = d.dim_styles.iter().map(|s| (s.name.as_str(), s.scale)).collect();
     assert_eq!(styles.len(), N + 1);
     assert_eq!(styles.first(), Some(&("STANDARD", 3.0)));
@@ -475,7 +475,7 @@ fn many_distinct_view_and_ucs_names_read_quickly() {
     t.push_str("0\nENDSEC\n0\nEOF\n");
     let started = std::time::Instant::now();
     let d = read(t.as_bytes(), "many.dxf").unwrap();
-    assert!(started.elapsed() < std::time::Duration::from_secs(10), "took {:?}", started.elapsed());
+    assert!(started.elapsed() < std::time::Duration::from_secs(60), "took {:?}", started.elapsed());
     let views: Vec<(&str, f64)> = d.views.iter().map(|v| (v.name.as_str(), v.height)).collect();
     assert_eq!(views.len(), N);
     assert_eq!(views.first(), Some(&(name('V', 0).to_ascii_uppercase().as_str(), 2.0)));
@@ -511,7 +511,7 @@ fn many_layouts_naming_many_ucss_read_and_save_quickly() {
     let started = std::time::Instant::now();
     let d = read(t.as_bytes(), "ucss.dxf").unwrap();
     let saved = write_dxf(&d);
-    assert!(started.elapsed() < std::time::Duration::from_secs(10), "took {:?}", started.elapsed());
+    assert!(started.elapsed() < std::time::Duration::from_secs(60), "took {:?}", started.elapsed());
     let named = d.layouts.iter().filter(|l| l.ucs.as_ref().is_some_and(|u| u.name == name('U', l.tab_order as usize - 1))).count();
     assert_eq!(named, N);
     let again = read_dxf(saved.as_bytes()).unwrap();
@@ -570,7 +570,7 @@ fn many_distinct_table_and_multileader_style_names_read_quickly() {
     let t = format!("0\nSECTION\n2\nOBJECTS\n0\nDICTIONARY\n5\nA0\n100\nAcDbDictionary\n{entries}{objects}0\nENDSEC\n0\nEOF\n");
     let started = std::time::Instant::now();
     let d = read(t.as_bytes(), "many.dxf").unwrap();
-    assert!(started.elapsed() < std::time::Duration::from_secs(10), "took {:?}", started.elapsed());
+    assert!(started.elapsed() < std::time::Duration::from_secs(60), "took {:?}", started.elapsed());
     let tables: Vec<(&str, f64)> = d.table_styles.iter().map(|s| (s.name.as_str(), s.margin)).collect();
     let mleaders: Vec<(&str, f64)> = d.mleader_styles.iter().map(|s| (s.name.as_str(), s.arrow_size)).collect();
     for (styles, k) in [(tables, 'T'), (mleaders, 'M')] {
@@ -599,7 +599,7 @@ fn many_multiline_style_names_read_quickly() {
     t.push_str("0\nENDSEC\n0\nEOF\n");
     let started = std::time::Instant::now();
     let d = read(t.as_bytes(), "mlines.dxf").unwrap();
-    assert!(started.elapsed() < std::time::Duration::from_secs(10), "took {:?}", started.elapsed());
+    assert!(started.elapsed() < std::time::Duration::from_secs(60), "took {:?}", started.elapsed());
     let styles: Vec<(&str, &str)> = d.mline_styles.iter().map(|s| (s.name.as_str(), s.description.as_str())).collect();
     assert_eq!(styles.len(), N + 1);
     assert_eq!(styles.first(), Some(&("standard", "third")));
@@ -626,7 +626,7 @@ fn many_viewport_configurations_read_quickly() {
     t.push_str("0\nENDTAB\n0\nENDSEC\n0\nEOF\n");
     let started = std::time::Instant::now();
     let d = read(t.as_bytes(), "vports.dxf").unwrap();
-    assert!(started.elapsed() < std::time::Duration::from_secs(10), "took {:?}", started.elapsed());
+    assert!(started.elapsed() < std::time::Duration::from_secs(60), "took {:?}", started.elapsed());
     let configs: Vec<(&str, Vec<f64>)> =
         d.vports.iter().filter(|c| c.name.starts_with('V')).map(|c| (c.name.as_str(), c.tiles.iter().map(|t| t.center.x).collect())).collect();
     assert_eq!(configs.len(), N);
@@ -703,7 +703,7 @@ fn many_multileaders_among_many_styles_save_quickly() {
     // As a MULTILEADER (R2007 and later): older files get a LEADER and its content instead.
     let started = std::time::Instant::now();
     let saved = dxf_2018(&d);
-    assert!(started.elapsed() < std::time::Duration::from_secs(10), "took {:?}", started.elapsed());
+    assert!(started.elapsed() < std::time::Duration::from_secs(60), "took {:?}", started.elapsed());
     let p = pairs(&saved);
     let entries = entry_names(&p);
     let styles: Vec<&str> = first_groups(&p, "MULTILEADER", "340").iter().filter_map(|h| entries.get(h)).map(String::as_str).collect();
@@ -771,7 +771,7 @@ fn many_tables_among_many_table_styles_read_and_save_quickly() {
     let started = std::time::Instant::now();
     let d = read(t.as_bytes(), "tables.dxf").unwrap();
     let saved = write_dxf(&d);
-    assert!(started.elapsed() < std::time::Duration::from_secs(10), "took {:?}", started.elapsed());
+    assert!(started.elapsed() < std::time::Duration::from_secs(60), "took {:?}", started.elapsed());
     let tables: Vec<(&str, f64)> =
         d.model.iter().filter_map(|e| if let EntityKind::Table(t) = &e.kind { Some((t.style.as_str(), t.text_height)) } else { None }).collect();
     let default_height = TableStyle::default().text_height;
@@ -821,7 +821,7 @@ fn many_multilines_naming_missing_styles_save_quickly() {
     d.add(&Space::Model, Common::default(), mline("  ".into(), -3.0)).unwrap();
     let started = std::time::Instant::now();
     let saved = write_dxf(&d);
-    assert!(started.elapsed() < std::time::Duration::from_secs(10), "took {:?}", started.elapsed());
+    assert!(started.elapsed() < std::time::Duration::from_secs(60), "took {:?}", started.elapsed());
     let p = pairs(&saved);
     let entries = entry_names(&p);
     let styles: Vec<&str> = first_groups(&p, "MLINE", "340").iter().filter_map(|h| entries.get(h)).map(String::as_str).collect();
@@ -873,7 +873,7 @@ fn many_layouts_read_quickly() {
     t.push_str("0\nENDSEC\n0\nEOF\n");
     let started = std::time::Instant::now();
     let d = read(t.as_bytes(), "layouts.dxf").unwrap();
-    assert!(started.elapsed() < std::time::Duration::from_secs(10), "took {:?}", started.elapsed());
+    assert!(started.elapsed() < std::time::Duration::from_secs(60), "took {:?}", started.elapsed());
     let objects: Vec<(&str, usize)> = d.layouts.iter().map(|l| (l.name.as_str(), l.entities.len())).collect();
     assert_eq!(objects.len(), N + 2);
     assert_eq!(objects.first(), Some(&(name(0).as_str(), 0)));
@@ -887,7 +887,7 @@ fn svg_duplicate_attributes_are_not_rescanned() {
     let svg = format!("<svg xmlns=\"http://www.w3.org/2000/svg\">{}</svg>", format!("<rect{dup} width=\"1\" height=\"1\"/>").repeat(20));
     let started = std::time::Instant::now();
     let _ = read(svg.as_bytes(), "dup.svg");
-    assert!(started.elapsed() < std::time::Duration::from_secs(10), "took {:?}", started.elapsed());
+    assert!(started.elapsed() < std::time::Duration::from_secs(60), "took {:?}", started.elapsed());
 }
 
 #[test]

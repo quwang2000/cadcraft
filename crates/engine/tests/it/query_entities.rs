@@ -102,3 +102,62 @@ fn selection_is_empty_by_default_and_limited_to_active_space() {
     s.state_mut().unwrap().selection.clear();
     assert_eq!(s.execute("entities", &json!({"selected": true})).unwrap()["entities"], json!([]));
 }
+
+/// 天正自定义实体的派生几何与文字必须能被查询（MCP query_entities / find_text）。
+#[test]
+fn tianzheng_geometry_and_texts_are_queryable() {
+    use cadcraft_engine::doc::{Common, EntityKind, Space, Tianzheng, TianzhengText};
+    let mut s = Session::new();
+    let h = {
+        let d = s.doc_mut().unwrap();
+        d.add(
+            &Space::Model,
+            Common::default(),
+            EntityKind::Tianzheng(Tianzheng {
+                class_name: "TCH_DOOR_WINDOW_NUM".into(),
+                fields: vec![("T20s14".into(), "M1021".into())],
+                raw_data: None,
+                handle_bits: 0,
+                tags: vec![],
+                dxf_type: "ACAD_PROXY_ENTITY".into(),
+                segments: vec![(1.0, 2.0, 0.0, 3.0, 4.0, 0.0)],
+                graphic_data: None,
+                texts: vec![TianzhengText {
+                    x: 10.0,
+                    y: 20.0,
+                    text: "43P".into(),
+                    height: 2.5,
+                    width_factor: 1.0,
+                    rotation: 0.5,
+                    alignment: 11,
+                    line_spacing: 0.0,
+                    page_width: 0.0,
+                    font: "_TCH_DIM".into(),
+                }],
+                circles: vec![],
+                polys: vec![],
+                arrow_tips: vec![],
+                elevation: None,
+                drawing_index: None,
+                composing_leaders: vec![],
+                dimension2: vec![],
+            }),
+        )
+        .unwrap()
+    };
+    let r = s.execute("entities", &json!({"type": "TCH_DOOR_WINDOW_NUM"})).unwrap();
+    assert_eq!(r["count"], 1, "{r}");
+    let g = &r["entities"][0]["geometry"];
+    assert_eq!(g["segments"][0], json!([1.0, 2.0, 0.0, 3.0, 4.0, 0.0]), "{r}");
+    assert_eq!(g["texts"][0]["text"], "43P", "{r}");
+    assert_eq!(g["texts"][0]["x"], 10.0, "{r}");
+    let t = s.execute("texts", &json!({"contains": "43p"})).unwrap();
+    assert_eq!(t["count"], 1, "{t}");
+    let row = &t["texts"][0];
+    assert_eq!(row["handle"], h.hex());
+    assert_eq!(row["type"], "Tianzheng");
+    assert_eq!(row["at"], json!([10.0, 20.0]));
+    assert_eq!(row["height"], 2.5);
+    assert_eq!(row["style"], "_TCH_DIM");
+    assert!((row["rotation"].as_f64().unwrap() - 0.5f64.to_degrees()).abs() < 1e-9, "{t}");
+}

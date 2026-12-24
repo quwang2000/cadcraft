@@ -130,12 +130,52 @@ opt-level = 0
 opt-level = 0
 [profile.dev.package.craft-ui-patterns]
 opt-level = 0
+[profile.dev.package.craft-ui-contract]
+opt-level = 0
 [profile.dev.package.craft-ui]
 opt-level = 0
+
+# 本机 pagefile 余量紧张：本地大 crate 在 opt-level=1 下 LLVM 内存申请失败（OOM），降为 0 并去调试符号
+[profile.dev.package.cadcraft-io]
+opt-level = 0
+debug = 0
+[profile.dev.package.cadcraft-doc]
+opt-level = 0
+debug = 0
+[profile.dev.package.cadcraft-render]
+opt-level = 0
+debug = 0
+[profile.dev.package.cadcraft-engine]
+opt-level = 0
+debug = 0
+[profile.dev.package.cadcraft-mcp]
+opt-level = 0
+debug = 0
+[profile.dev.package.cadcraft-ui-egui]
+opt-level = 0
+debug = 0
+[profile.dev.package.cadcraft-constraints]
+opt-level = 0
+debug = 0
+[profile.dev.package.cadcraft-cli]
+opt-level = 0
+debug = 0
+[profile.dev.package.cadcraft]
+opt-level = 0
+debug = 0
 
 [profile.dev]
 opt-level = 1
 debug = "line-tables-only"
+
+# 本机内存紧张：cargo test 走 test profile，与 dev 同样把本地大 crate 与依赖降到
+# opt-level 0 / 去调试符号，避免测试编译时 LLVM OOM 或 acadrust 栈溢出。
+[profile.test]
+opt-level = 0
+debug = 0
+[profile.test.package."*"]
+opt-level = 0
+debug = false
 
 [profile.release]
 opt-level = 3
